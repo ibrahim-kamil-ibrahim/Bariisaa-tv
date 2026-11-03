@@ -1,28 +1,18 @@
-import 'package:flutter/foundation.dart'
-    show kReleaseMode, defaultTargetPlatform, TargetPlatform;
-
 class AppConstants {
   static const String appName = 'Bariisaa Tv';
 
   /// Live backend (nginx + SSL on the VPS, proxied to the Docker API on :4000).
-  /// TODO: switch back to https://api.bariisaa.com/api/v1 once that domain's
-  /// DNS is pointed at the server (76.13.48.245) and SSL is issued.
   static const String prodBaseUrl = 'https://bariisaa-tv.skoolific.com/api/v1';
-  static const String devAndroidBaseUrl = 'http://10.0.2.2:3000/api/v1';
-  static const String devDesktopBaseUrl = 'http://localhost:3000/api/v1';
 
   /// Explicit override for builds/CI: flutter run/build --dart-define=API_URL=...
   /// Example: --dart-define=API_URL=https://staging.api.example.com/api/v1
   static const String _envApiBaseUrl = String.fromEnvironment('API_URL');
 
-  static bool get _isDevMode => !kReleaseMode;
-
+  /// The backend the app talks to. Points at the production API by default;
+  /// `--dart-define=API_URL=...` overrides it (e.g. staging or local).
   static String get apiBaseUrl {
     if (_envApiBaseUrl.isNotEmpty) return _envApiBaseUrl;
-    if (!_isDevMode) return prodBaseUrl;
-    if (defaultTargetPlatform == TargetPlatform.android)
-      return devAndroidBaseUrl;
-    return devDesktopBaseUrl;
+    return prodBaseUrl;
   }
 
   /// The origin that serves static media (audio, PDF, images, video).
