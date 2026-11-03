@@ -10,6 +10,7 @@ import '../../../shared/models/models.dart';
 class OfflineRepository {
   final ApiClient _apiClient;
   final Map<String, CancelToken> _cancelTokens = {};
+  DateTime _lastProgressPersist = DateTime.fromMillisecondsSinceEpoch(0);
 
   OfflineRepository(this._apiClient);
 
@@ -128,6 +129,7 @@ class OfflineRepository {
         onReceiveProgress: (received, total) {
           final progress = total != -1 ? received / total : 0.0;
           onProgress?.call(progress);
+          _persistProgress(book.id, type, received, total);
         },
       );
 
@@ -204,6 +206,9 @@ class OfflineRepository {
         fileUrl,
         filePath,
         cancelToken: cancelToken,
+        onReceiveProgress: (received, total) {
+          _persistProgress(item.bookId, item.type, received, total);
+        },
       );
       final totalBytes = item.type == 'audio'
           ? (book.audioFile?.fileSizeBytes ?? 0)
@@ -234,6 +239,48 @@ class OfflineRepository {
       }
     } finally {
       _cancelTokens.remove('${item.bookId}_${item.type}');
+    }
+  }
+
+  /// Persist real byte progress to the manifest (throttled) so the download
+  /// list shows accurate percentages instead of only 0% / 100%.
+  Future<void> _persistProgress(
+    String bookId,
+    String type,
+    int received,
+    int total,
+  ) async {
+    final now = DateTime.now();
+    if (now.difference(_lastProgressPersist).inMilliseconds < 500) return;
+    _lastProgressPersist = now;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final jsonFile = File('${dir.path}/downloads/manifest.json');
+      if (!await jsonFile.exists()) return;
+      final content = await jsonFile.readAsString();
+      if (content.isEmpty) return;
+      final List<dynamic> jsonList = jsonDecode(content) as List<dynamic>;
+      final items = jsonList
+          .map((e) => DownloadItemModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+      final index = items.indexWhere(
+        (i) => i.bookId == bookId && i.type == type,
+      );
+      if (index < 0) return;
+      final current = items[index];
+      items[index] = DownloadItemModel(
+        bookId: current.bookId,
+        title: current.title,
+        coverUrl: current.coverUrl,
+        type: current.type,
+        totalBytes: total != -1 ? total : current.totalBytes,
+        downloadedBytes: received,
+        status: 'downloading',
+        localPath: current.localPath,
+      );
+      await _writeManifestAtomically(jsonFile, items);
+    } catch (_) {
+      // Progress persistence is best-effort; never fail the download.
     }
   }
 
