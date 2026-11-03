@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/network/api_error.dart';
 import '../domain/auth_state.dart';
 import '../data/auth_repository.dart';
 import '../../../shared/models/models.dart';
@@ -283,6 +284,8 @@ class AuthCubit extends Cubit<AuthState> {
       if (e.type == DioExceptionType.connectionError) {
         return 'Network error. Please check your connection.';
       }
+      // 400 / 404 / 429 / 5xx / badCertificate / unknown: map generically.
+      return mapApiError(e).message;
     }
 
     // 2. String-based fallback for non-Dio exceptions
