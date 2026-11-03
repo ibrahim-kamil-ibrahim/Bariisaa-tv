@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../../../shared/models/models.dart';
@@ -97,15 +98,16 @@ class AudioPlayerRepository {
 
   Future<String?> downloadAudioFile(String fileUrl) async {
     if (await _storage.isDevMode()) return null;
+    final resolvedUrl = AppConstants.resolveMediaUrl(fileUrl) ?? fileUrl;
     try {
       final dir = await getApplicationDocumentsDirectory();
-      final fileName = fileUrl.split('/').last;
+      final fileName = resolvedUrl.split('/').last;
       final filePath = '${dir.path}/audio/$fileName';
       final file = File(filePath);
       if (await file.exists()) return filePath;
 
       await file.create(recursive: true);
-      await _apiClient.dio.download(fileUrl, filePath);
+      await _apiClient.dio.download(resolvedUrl, filePath);
       return filePath;
     } on DioException {
       return null;

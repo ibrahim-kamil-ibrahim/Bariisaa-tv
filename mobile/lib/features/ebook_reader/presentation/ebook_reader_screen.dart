@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart'
-    show kIsWeb, kReleaseMode, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:go_router/go_router.dart';
@@ -216,15 +215,8 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
     return AppTheme.darkText;
   }
 
-  String _normalizeUrl(String url) {
-    if (!kIsWeb &&
-        !kReleaseMode &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-         defaultTargetPlatform == TargetPlatform.iOS)) {
-      return url.replaceFirst('://localhost:', '://10.0.2.2:');
-    }
-    return url;
-  }
+  String _normalizeUrl(String url) =>
+      AppConstants.resolveMediaUrl(url) ?? url;
 
   /// pdfrx requires pdfium.dll which is only available on Android & iOS.
   /// On Windows/Linux/macOS desktop the native asset is not bundled so we

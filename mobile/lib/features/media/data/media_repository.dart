@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../../shared/models/models.dart';
 
@@ -30,7 +31,8 @@ class MediaRepository {
   /// Download a video to local storage for offline playback.
   Future<String> downloadVideo(String videoId) async {
     final play = await getVideoPlaybackUrl(videoId);
-    final url = play['url'] as String;
+    final rawUrl = play['url'] as String;
+    final url = AppConstants.resolveMediaUrl(rawUrl) ?? rawUrl;
     final dir = await getApplicationDocumentsDirectory();
     final filePath = '${dir.path}/videos/$videoId.mp4';
     final file = File(filePath);

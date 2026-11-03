@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 import '../../../core/di/injection.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/styles.dart';
 import '../data/media_repository.dart';
@@ -57,7 +58,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     });
     try {
       final play = await _repository.getVideoPlaybackUrl(widget.videoId);
-      final url = play['url'] as String;
+      final rawUrl = play['url'] as String;
+      final url = AppConstants.resolveMediaUrl(rawUrl) ?? rawUrl;
       final controller = VideoPlayerController.networkUrl(Uri.parse(url));
       _controller = controller;
       await controller.initialize();

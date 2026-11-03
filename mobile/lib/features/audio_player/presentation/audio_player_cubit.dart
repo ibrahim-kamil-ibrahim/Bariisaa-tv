@@ -57,7 +57,9 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
         return;
       }
       await _player.setAudioSource(
-        AudioSource.uri(Uri.parse(_normalizeUrl(audioUrl))),
+        AudioSource.uri(
+          Uri.parse(AppConstants.resolveMediaUrl(audioUrl) ?? audioUrl),
+        ),
       );
       if (isClosed) return;
       // Bookmarks are non-fatal — an offline/guest user can still listen.
@@ -74,18 +76,6 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
       if (isClosed) return;
       emit(AudioPlayerError('Failed to load audio: $e'));
     }
-  }
-
-  /// Android emulator cannot reach `localhost` (it is the emulator itself);
-  /// rewrite it to the host-machine alias 10.0.2.2.
-  String _normalizeUrl(String url) {
-    if (!kIsWeb &&
-        !kReleaseMode &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-         defaultTargetPlatform == TargetPlatform.iOS)) {
-      return url.replaceFirst('://localhost:', '://10.0.2.2:');
-    }
-    return url;
   }
 
   void play() {

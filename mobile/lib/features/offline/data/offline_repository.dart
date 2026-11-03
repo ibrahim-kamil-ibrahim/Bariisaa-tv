@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:async';
 import 'package:path_provider/path_provider.dart';
 import 'package:dio/dio.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/di/injection.dart';
 import '../../../shared/models/models.dart';
@@ -89,9 +90,12 @@ class OfflineRepository {
     final downloadDir = Directory('${dir.path}/downloads');
     await downloadDir.create(recursive: true);
 
-    final fileUrl = type == 'audio'
+    final rawFileUrl = type == 'audio'
         ? book.audioFile?.fileUrl
         : book.pdfFile?.fileUrl;
+    final fileUrl = rawFileUrl == null
+        ? null
+        : (AppConstants.resolveMediaUrl(rawFileUrl) ?? rawFileUrl);
     final fileSizeBytes = type == 'audio'
         ? (book.audioFile?.fileSizeBytes ?? 0)
         : (book.pdfFile?.fileSizeBytes ?? 0);
@@ -179,9 +183,12 @@ class OfflineRepository {
   Future<void> resumeDownload(DownloadItemModel item) async {
     final response = await _apiClient.get('/books/${item.bookId}');
     final book = BookModel.fromJson(response.data['data']);
-    final fileUrl = item.type == 'audio'
+    final rawFileUrl = item.type == 'audio'
         ? book.audioFile?.fileUrl
         : book.pdfFile?.fileUrl;
+    final fileUrl = rawFileUrl == null
+        ? null
+        : (AppConstants.resolveMediaUrl(rawFileUrl) ?? rawFileUrl);
     if (fileUrl == null) return;
     final dir = await getApplicationDocumentsDirectory();
     final downloadDir = Directory('${dir.path}/downloads');

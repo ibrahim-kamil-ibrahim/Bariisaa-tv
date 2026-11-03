@@ -25,19 +25,74 @@ class AppConstants {
     return devDesktopBaseUrl;
   }
 
-  /// Resolve a backend URL (may be http://localhost:3000/...) to the
-  /// correct host for the current platform.
-  static String resolveUrl(String url) {
-    if (url.startsWith('http://localhost:3000')) {
-      final base = apiBaseUrl.replaceAll('/api/v1', '');
-      return url.replaceFirst('http://localhost:3000', base);
-    }
-    if (url.startsWith('http://127.0.0.1:3000')) {
-      final base = apiBaseUrl.replaceAll('/api/v1', '');
-      return url.replaceFirst('http://127.0.0.1:3000', base);
-    }
-    return url;
+  /// The origin that serves static media (audio, PDF, images, video).
+  /// This is the API origin with the `/api/v1` (or `/api`) prefix removed,
+  /// e.g. `https://bariisaa-tv.skoolific.com`.
+  static String get _mediaBaseUrl {
+    final base = apiBaseUrl;
+    final marker = base.endsWith('/api/v1/')
+        ? '/api/v1/'
+        : base.endsWith('/api/v1')
+            ? '/api/v1'
+            : base.endsWith('/api/')
+                ? '/api/'
+                : base.endsWith('/api')
+                    ? '/api'
+                    : '';
+    final origin = marker.isEmpty
+        ? base
+        : base.substring(0, base.length - marker.length);
+    return origin.replaceAll(RegExp(r'/+$'), '');
   }
+
+  /// True when [host] is a loopback address that is only meaningful on the
+  /// machine that generated the URL (the backend writing `localhost`).
+  static bool _isLoopbackHost(String host) {
+    final h = host.toLowerCase();
+    return h == 'localhost' ||
+        h == '127.0.0.1' ||
+        h == '10.0.2.2' ||
+        h == '0.0.0.0' ||
+        h == '::1';
+  }
+
+  /// Resolve a media URL (audio, PDF, image, video) to one reachable from
+  /// the current platform.
+  ///
+  /// Rules:
+  ///  - `null` / empty pass through unchanged.
+  ///  - external absolute URLs (e.g. `https://cdn…`, `https://example.com…`)
+  ///    pass through unchanged — never rewritten.
+  ///  - loopback URLs (`localhost` / `127.0.0.1` / `10.0.2.2` / `0.0.0.0` /
+  ///    `::1`) are rewritten to the platform media origin, preserving path,
+  ///    query and fragment.
+  ///  - relative paths (`/uploads/…`, `uploads/…`) are prefixed with the
+  ///    media origin.
+  ///
+  /// [baseUrl] is an optional override (used by tests / future DI).
+  static String? resolveMediaUrl(String? url, {String? baseUrl}) {
+    if (url == null || url.trim().isEmpty) return url;
+    final trimmed = url.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return trimmed; // unparseable — return as-is; caller handles
+    if (uri.hasScheme && !_isLoopbackHost(uri.host)) {
+      return trimmed; // external / already-correct URL
+    }
+    final origin = baseUrl ?? _mediaBaseUrl;
+    var path = uri.path;
+    if (path.isEmpty) {
+      path = '/';
+    } else if (!path.startsWith('/')) {
+      path = '/$path';
+    }
+    final query = uri.hasQuery ? '?${uri.query}' : '';
+    final fragment = uri.hasFragment ? '#${uri.fragment}' : '';
+    return '$origin$path$query$fragment';
+  }
+
+  /// Back-compatible alias: resolves a backend URL to the correct host for
+  /// the current platform. Delegates to [resolveMediaUrl].
+  static String resolveUrl(String url) => resolveMediaUrl(url) ?? url;
 
   static const int maxDevices = 5;
   static const int pageSize = 20;
