@@ -5,12 +5,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:dio/dio.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/di/injection.dart';
 import '../../../shared/models/models.dart';
 
 class OfflineRepository {
-  final ApiClient _apiClient = getIt<ApiClient>();
+  final ApiClient _apiClient;
   final Map<String, CancelToken> _cancelTokens = {};
+
+  OfflineRepository(this._apiClient);
 
   Future<List<DownloadItemModel>> getDownloads() async {
     try {

@@ -69,7 +69,8 @@ class EbookReaderRepository {
         orElse: () => null,
       );
       if (match == null) return null;
-      return match as Map<String, dynamic>?;
+      if (match is! Map<String, dynamic>) return null;
+      return match;
     } on DioException {
       return null;
     }

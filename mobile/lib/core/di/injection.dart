@@ -72,7 +72,9 @@ Future<void> setupDependencies() async {
   getIt.registerLazySingleton<SubscriptionRepository>(
     () => SubscriptionRepository(),
   );
-  getIt.registerLazySingleton<OfflineRepository>(() => OfflineRepository());
+  getIt.registerLazySingleton<OfflineRepository>(
+    () => OfflineRepository(getIt<ApiClient>()),
+  );
   getIt.registerLazySingleton<ReviewsRepository>(() => ReviewsRepository());
   getIt.registerLazySingleton<AudioPlayerRepository>(
     () => AudioPlayerRepository(
