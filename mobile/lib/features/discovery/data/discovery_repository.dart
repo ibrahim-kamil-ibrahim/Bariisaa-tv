@@ -129,6 +129,26 @@ class DiscoveryRepository {
     }
   }
 
+  /// "For You" shelf: personalized recommendations when signed in, otherwise
+  /// (and as a fallback when personalization is empty/unavailable) the public
+  /// featured + popular endpoint. Never throws.
+  Future<List<BookModel>> getForYou({int limit = 8}) async {
+    if (await _storage.isDevMode()) return [];
+    if (await _storage.isLoggedIn()) {
+      try {
+        final personalized = await getRecommendations(limit: limit);
+        if (personalized.isNotEmpty) return personalized;
+      } catch (_) {
+        // fall through to the public fallback
+      }
+    }
+    try {
+      return await getFallbackBooks(limit: limit);
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<List<BookModel>> getRelatedBooks(String bookId) async {
     if (await _storage.isDevMode()) return [];
     try {

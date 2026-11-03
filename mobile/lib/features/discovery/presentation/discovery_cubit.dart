@@ -57,7 +57,7 @@ class DiscoveryCubit extends Cubit<DiscoveryState> {
     // First paint: categories + recommendations (above-the-fold content).
     final first = await Future.wait<dynamic>([
       guard(_repository.getCategories(), <CategoryModel>[]),
-      guard(_repository.getRecommendations(limit: 8), <BookModel>[]),
+      guard(_repository.getForYou(limit: 8), <BookModel>[]),
     ]);
     if (isClosed) return;
 
