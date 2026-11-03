@@ -28,13 +28,13 @@
 
 ## Prioritized checklist
 
-**PHASE 2 — Critical media URL fixes** (this phase)
-- [ ] Add `AppConstants.resolveMediaUrl()` (canonical resolver).
-- [ ] Make `resolveUrl()` delegate to `resolveMediaUrl()`.
-- [ ] Apply resolver to: audio cubit, ebook reader screen, ebook `downloadPdf`, offline `startDownload`/`resumeDownload`, story detail video.
-- [ ] Remove `_normalizeUrl` duplicates.
-- [ ] Add unit tests for the resolver.
-- [ ] Document backend/deploy requirements (APP_URL + nginx `/uploads` route).
+**PHASE 2 — Critical media URL fixes** ✅ DONE (commit `9eab7f0`→ media commit)
+- [x] Add `AppConstants.resolveMediaUrl()` (canonical resolver).
+- [x] Make `resolveUrl()` delegate to `resolveMediaUrl()`.
+- [x] Apply resolver to: audio cubit, ebook reader screen, ebook `downloadPdf`, offline `startDownload`/`resumeDownload`, story detail video, audio download, video stream/download.
+- [x] Remove `_normalizeUrl` duplicates.
+- [x] Add unit tests for the resolver (14 tests).
+- [x] Document backend/deploy requirements (APP_URL + nginx `/uploads` route).
 
 **PHASE 3 — API & auth**
 - [ ] Error-state mapping (no-internet/timeout/401/403/404/5xx/429).
