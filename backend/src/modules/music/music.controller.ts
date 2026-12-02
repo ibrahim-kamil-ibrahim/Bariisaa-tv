@@ -56,6 +56,14 @@ export async function uploadAudio(req: AuthRequest, res: Response, next: NextFun
   } catch (error) { next(error); }
 }
 
+export async function uploadVideo(req: AuthRequest, res: Response, next: NextFunction) {
+  try {
+    if (!req.file) throw new AppError('No video file uploaded', 400);
+    const videoUrl = await musicService.uploadVideoFile(req.file);
+    successResponse(res, { videoUrl }, 'Video uploaded', 201);
+  } catch (error) { next(error); }
+}
+
 export async function uploadCover(req: AuthRequest, res: Response, next: NextFunction) {
   try {
     if (!req.file) throw new AppError('No cover file uploaded', 400);

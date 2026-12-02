@@ -8,7 +8,9 @@ const trackBaseSchema = z.object({
   artistId: z.string().optional(),
   album: z.string().optional(),
   coverUrl: z.string().optional(),
-  audioUrl: z.string().min(1),
+  audioUrl: z.string().optional(),
+  videoUrl: z.string().optional(),
+  mediaType: z.enum(['audio', 'video']).optional(),
   pdfUrl: z.string().optional(),
   genre: z.string().max(100).optional(),
   price: z.coerce.number().nonnegative().optional(),
@@ -27,10 +29,15 @@ const paidContentRefine = (data: any) => {
   return true;
 };
 
-export const createTrackSchema = trackBaseSchema.refine(paidContentRefine, {
-  message: 'Required plan is required for paid content',
-  path: ['requiredPlanId'],
-});
+export const createTrackSchema = trackBaseSchema
+  .refine(paidContentRefine, {
+    message: 'Required plan is required for paid content',
+    path: ['requiredPlanId'],
+  })
+  .refine((data) => Boolean(data.audioUrl?.trim() || data.videoUrl?.trim()), {
+    message: 'Either audioUrl or videoUrl is required',
+    path: ['audioUrl'],
+  });
 
 export const updateTrackSchema = trackBaseSchema.partial();
 

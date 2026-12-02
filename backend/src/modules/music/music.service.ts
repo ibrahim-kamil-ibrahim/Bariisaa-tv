@@ -14,7 +14,9 @@ interface CreateTrackData {
   artistId?: string;
   album?: string;
   coverUrl?: string;
-  audioUrl: string;
+  audioUrl?: string;
+  videoUrl?: string;
+  mediaType?: 'audio' | 'video';
   pdfUrl?: string;
   genre?: string;
   price?: number;
@@ -52,7 +54,7 @@ async function withMusicLocks<T extends { id: string; accessTier?: string | null
   return tracks.map((track) => {
     const entitled = hasContentAccess(track, activePlanId);
     if (entitled) return { ...track, isLocked: false };
-    return { ...track, isLocked: true, audioUrl: null as any, pdfUrl: null };
+    return { ...track, isLocked: true, audioUrl: null as any, videoUrl: null, pdfUrl: null };
   });
 }
 
@@ -132,6 +134,10 @@ export async function uploadAudioFile(file: Express.Multer.File) {
   return uploadFile(file.buffer, file.originalname, file.mimetype, 'music');
 }
 
+export async function uploadVideoFile(file: Express.Multer.File) {
+  return uploadFile(file.buffer, file.originalname, file.mimetype, 'music-videos');
+}
+
 export async function uploadCoverFile(file: Express.Multer.File) {
   return uploadFile(file.buffer, file.originalname, file.mimetype, 'music-covers');
 }
@@ -183,18 +189,21 @@ export async function getPlayableUrl(id: string, userId?: string | null) {
     throw new AppError('Subscription required to play this track', 403);
   }
 
-  const audioUrl = track.audioUrl;
-  if (audioUrl.startsWith('http://') || audioUrl.startsWith('https://')) {
-    return { url: audioUrl };
+  const mediaUrl = (track.mediaType === 'video' ? track.videoUrl : track.audioUrl) || track.videoUrl || track.audioUrl;
+  if (!mediaUrl) {
+    throw new AppError('No playable media attached to this track', 404);
+  }
+  if (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://')) {
+    return { url: mediaUrl };
   }
 
   // Bare object key → signed URL via S3-compatible storage when available.
   try {
-    const url = await generateSignedGetUrl(audioUrl);
+    const url = await generateSignedGetUrl(mediaUrl);
     return { url };
   } catch {
     // S3 not configured → assume it is a local upload path (uploads/...).
-    const relative = audioUrl.replace(/^\//, '').replace(/^uploads\//, 'uploads/');
+    const relative = mediaUrl.replace(/^\//, '').replace(/^uploads\//, 'uploads/');
     return { url: `${env.APP_URL.replace(/\/$/, '')}/${relative}` };
   }
 }

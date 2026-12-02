@@ -18,6 +18,7 @@ import FormModal from '../../components/FormModal';
 import FormTextField from '../../components/FormTextField';
 import AccessTierFields, { AccessTierValue, validateAccessTier } from '../../components/AccessTierFields';
 import api from '../../services/api';
+import { compressImageFile } from '../../utils/imageUpload';
 import { useNotificationStore } from '../../store/notificationStore';
 
 interface Track {
@@ -28,7 +29,9 @@ interface Track {
   artistAuthor?: { id: string; name: string };
   album?: string;
   coverUrl?: string;
-  audioUrl: string;
+  audioUrl?: string;
+  videoUrl?: string;
+  mediaType?: 'audio' | 'video';
   pdfUrl?: string;
   genre?: string;
   price: number;
@@ -221,6 +224,11 @@ function TrackCard({ track, onEdit, onDelete, onView, selectMode, selected, onTo
             <Box sx={{ display: 'flex', alignItems: 'center', color: '#E65100' }}><Headphones size={15} /></Box>
           </Tooltip>
         )}
+        {track.videoUrl && (
+          <Tooltip title="Has video">
+            <Box sx={{ display: 'flex', alignItems: 'center', color: '#402083' }}><Play size={15} /></Box>
+          </Tooltip>
+        )}
         {track.pdfUrl && (
           <Tooltip title="Has PDF">
             <Box sx={{ display: 'flex', alignItems: 'center', color: '#0284C7' }}><FileText size={15} /></Box>
@@ -330,6 +338,15 @@ function TrackDetailDialog({ track, onClose, onEdit }: { track: Track | null; on
               Audio is hidden for this PAID track until entitlement.
             </Typography>
           ) : null}
+          {track.videoUrl && (
+            <Box sx={{ mb: 1.5, p: 1.5, bgcolor: '#F5F3FF', borderRadius: 2, border: '1px solid rgba(64,32,131,0.15)' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.75 }}>
+                <Play size={15} color="#402083" />
+                <Typography variant="caption" fontWeight={700} color="#402083">Music video</Typography>
+              </Box>
+              <video controls src={track.videoUrl} style={{ width: '100%', maxHeight: 240, borderRadius: 6 }} />
+            </Box>
+          )}
           {track.pdfUrl && (
             <Box sx={{ mb: 1.5, p: 1.5, bgcolor: '#F0F9FF', borderRadius: 2, border: '1px solid rgba(2,132,199,0.15)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.75 }}>
@@ -341,9 +358,9 @@ function TrackDetailDialog({ track, onClose, onEdit }: { track: Track | null; on
               </Button>
             </Box>
           )}
-          {!track.audioUrl && !track.pdfUrl && (
+          {!track.audioUrl && !track.videoUrl && !track.pdfUrl && (
             <Typography variant="body2" color="text.secondary" fontStyle="italic">
-              No audio or PDF attached.
+              No audio, video, or PDF attached.
             </Typography>
           )}
         </Box>
@@ -389,11 +406,12 @@ export default function MusicPage() {
   const [accessTierFilter, setAccessTierFilter] = useState<'ALL' | 'FREE' | 'PAID'>('ALL');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<Track | null>(null);
-  const [form, setForm] = useState({ title: '', artist: '', artistId: '', genre: '', status: 'DRAFT', isFeatured: false, audioUrl: '', coverUrl: '', pdfUrl: '', price: 0 });
+  const [form, setForm] = useState({ title: '', artist: '', artistId: '', genre: '', status: 'DRAFT', isFeatured: false, mediaType: 'audio' as 'audio' | 'video', audioUrl: '', videoUrl: '', coverUrl: '', pdfUrl: '', price: 0 });
   const [accessTier, setAccessTier] = useState<AccessTierValue>({ accessTier: 'FREE', requiredPlanId: '' });
   const [formError, setFormError] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [audioUploading, setAudioUploading] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
   const [coverUploading, setCoverUploading] = useState(false);
   const [pdfUploading, setPdfUploading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -467,11 +485,11 @@ export default function MusicPage() {
   const handleOpen = (item?: Track) => {
     if (item) {
       setEditItem(item);
-      setForm({ title: item.title, artist: item.artist || '', artistId: item.artistId || item.artistAuthor?.id || '', genre: item.genre || '', status: item.status, isFeatured: item.isFeatured, audioUrl: item.audioUrl, coverUrl: item.coverUrl || '', pdfUrl: item.pdfUrl || '', price: item.price ?? 0 });
+      setForm({ title: item.title, artist: item.artist || '', artistId: item.artistId || item.artistAuthor?.id || '', genre: item.genre || '', status: item.status, isFeatured: item.isFeatured, mediaType: item.mediaType === 'video' ? 'video' : 'audio', audioUrl: item.audioUrl || '', videoUrl: item.videoUrl || '', coverUrl: item.coverUrl || '', pdfUrl: item.pdfUrl || '', price: item.price ?? 0 });
       setAccessTier({ accessTier: item.accessTier === 'PAID' ? 'PAID' : 'FREE', requiredPlanId: item.requiredPlanId || '' });
     } else {
       setEditItem(null);
-      setForm({ title: '', artist: '', artistId: '', genre: '', status: 'DRAFT', isFeatured: false, audioUrl: '', coverUrl: '', pdfUrl: '', price: 0 });
+      setForm({ title: '', artist: '', artistId: '', genre: '', status: 'DRAFT', isFeatured: false, mediaType: 'audio', audioUrl: '', videoUrl: '', coverUrl: '', pdfUrl: '', price: 0 });
       setAccessTier({ accessTier: 'FREE', requiredPlanId: '' });
     }
     setFormError('');
@@ -482,7 +500,10 @@ export default function MusicPage() {
 
   const handleSave = () => {
     if (!form.title.trim()) { setFormError('Title is required'); return; }
-    if (!form.audioUrl.trim()) { setFormError('Audio URL is required'); return; }
+    if (!form.audioUrl.trim() && !form.videoUrl.trim()) {
+      setFormError(form.mediaType === 'video' ? 'Video URL is required' : 'Audio URL is required');
+      return;
+    }
     const tierError = validateAccessTier(accessTier, planCount);
     if (tierError) { setFormError(tierError); return; }
     const body = {
@@ -504,7 +525,10 @@ export default function MusicPage() {
     try {
       const fd = new FormData();
       fd.append('audio', file);
-      const { data } = await api.post('/music/upload-audio', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await api.post('/music/upload-audio', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 600000,
+      });
       setForm((f) => ({ ...f, audioUrl: data.data.audioUrl }));
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Audio upload failed');
@@ -514,14 +538,38 @@ export default function MusicPage() {
     }
   };
 
-  const handleCoverFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setCoverUploading(true);
+    setVideoUploading(true);
     try {
       const fd = new FormData();
+      fd.append('video', file);
+      const { data } = await api.post('/music/upload-video', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 600000,
+      });
+      setForm((f) => ({ ...f, videoUrl: data.data.videoUrl, mediaType: 'video' }));
+    } catch (err: any) {
+      setFormError(err.response?.data?.message || 'Video upload failed');
+    } finally {
+      setVideoUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleCoverFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
+    setCoverUploading(true);
+    try {
+      const file = await compressImageFile(selectedFile);
+      const fd = new FormData();
       fd.append('cover', file);
-      const { data } = await api.post('/music/upload-cover', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await api.post('/music/upload-cover', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000,
+      });
       setForm((f) => ({ ...f, coverUrl: data.data.coverUrl }));
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Cover upload failed');
@@ -538,7 +586,10 @@ export default function MusicPage() {
     try {
       const fd = new FormData();
       fd.append('pdf', file);
-      const { data } = await api.post('/music/upload-pdf', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await api.post('/music/upload-pdf', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000,
+      });
       setForm((f) => ({ ...f, pdfUrl: data.data.pdfUrl }));
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'PDF upload failed');
@@ -744,8 +795,12 @@ export default function MusicPage() {
             <MenuItem value="DRAFT">Draft</MenuItem>
             <MenuItem value="PUBLISHED">Published</MenuItem>
           </FormTextField>
+          <FormTextField select label="Media Type" value={form.mediaType} onChange={(e) => setForm({ ...form, mediaType: e.target.value as 'audio' | 'video' })}>
+            <MenuItem value="audio">Music Audio</MenuItem>
+            <MenuItem value="video">Music Video</MenuItem>
+          </FormTextField>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2 }}>
-            <FormTextField label="Audio URL" value={form.audioUrl} onChange={(e) => setForm({ ...form, audioUrl: e.target.value })} helperText="Paste a URL or upload a file from your device" sx={{ mb: 0 }} />
+            <FormTextField label="Audio URL" value={form.audioUrl} onChange={(e) => setForm({ ...form, audioUrl: e.target.value })} helperText="Paste a URL or upload an audio file" sx={{ mb: 0 }} />
             <Button variant="outlined" component="label" disabled={audioUploading} sx={{ minWidth: 120, flexShrink: 0 }}>
               {audioUploading ? 'Uploading…' : 'Upload audio'}
               <input type="file" hidden accept="audio/*" onChange={handleAudioFile} />
@@ -757,6 +812,21 @@ export default function MusicPage() {
                 Preview — play before saving
               </Typography>
               <audio controls src={form.audioUrl} style={{ width: '100%' }} />
+            </Box>
+          )}
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2 }}>
+            <FormTextField label="Video URL" value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} helperText="Paste a URL or upload a video file (MP4, WebM, MOV)" sx={{ mb: 0 }} />
+            <Button variant="outlined" component="label" disabled={videoUploading} sx={{ minWidth: 120, flexShrink: 0 }}>
+              {videoUploading ? 'Uploading…' : 'Upload video'}
+              <input type="file" hidden accept="video/*" onChange={handleVideoFile} />
+            </Button>
+          </Box>
+          {form.videoUrl && (
+            <Box sx={{ mb: 2, p: 1.5, bgcolor: 'background.default', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                Video preview — play before saving
+              </Typography>
+              <video controls src={form.videoUrl} style={{ width: '100%', maxHeight: 240, borderRadius: 6 }} />
             </Box>
           )}
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2 }}>

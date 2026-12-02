@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,12 +6,15 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../../shared/widgets/content_cards.dart';
 import '../../../features/auth/presentation/auth_guard.dart';
 import '../presentation/music_cubit.dart';
 import '../domain/music_state.dart';
+
+enum _AnasheedMediaTab { audio, video }
 
 class MusicScreen extends StatefulWidget {
   const MusicScreen({super.key});
@@ -20,6 +24,8 @@ class MusicScreen extends StatefulWidget {
 }
 
 class _MusicScreenState extends State<MusicScreen> {
+  _AnasheedMediaTab _mediaTab = _AnasheedMediaTab.audio;
+
   @override
   void initState() {
     super.initState();
@@ -31,12 +37,24 @@ class _MusicScreenState extends State<MusicScreen> {
     });
   }
 
+  bool _isVideoTrack(Map<String, dynamic> track) {
+    final videoUrl = track['videoUrl'] as String?;
+    final videoId = track['videoId'] as String?;
+    final mediaType = (track['mediaType'] as String?)?.toLowerCase();
+    final type = (track['type'] as String?)?.toLowerCase();
+    return (videoUrl != null && videoUrl.isNotEmpty) ||
+        (videoId != null && videoId.isNotEmpty) ||
+        mediaType == 'video' ||
+        type == 'video';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: BariisaaAppBar(
-        title: 'Music',
+        calm: true,
+        title: 'Anasheed',
       ),
       body: BlocBuilder<MusicCubit, MusicState>(
           builder: (context, state) {
@@ -53,8 +71,8 @@ class _MusicScreenState extends State<MusicScreen> {
               if (state.music.isEmpty && state.genres.isEmpty) {
                 return const FunEmptyState(
                   emoji: '🎵',
-                  title: 'No Music Yet',
-                  subtitle: 'Tracks will appear here once added.',
+                  title: 'No Anasheed Yet',
+                  subtitle: 'Music audio and music video will appear here once added.',
                 );
               }
               return _buildContent(context, state);
@@ -62,7 +80,7 @@ class _MusicScreenState extends State<MusicScreen> {
             return const SizedBox.shrink();
           },
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 2),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 
@@ -81,16 +99,29 @@ class _MusicScreenState extends State<MusicScreen> {
   }
 
   Widget _buildContent(BuildContext context, MusicLoaded state) {
-    final featured = state.featured;
-    final allTracks = state.selectedGenre != null
+    final isVideoTab = _mediaTab == _AnasheedMediaTab.video;
+    final featured = state.featured
+        .where((t) => isVideoTab ? _isVideoTrack(t) : !_isVideoTrack(t))
+        .toList();
+    final baseTracks = state.selectedGenre != null
         ? state.filteredMusic
         : state.music;
+    final allTracks = baseTracks
+        .where((t) => isVideoTab ? _isVideoTrack(t) : !_isVideoTrack(t))
+        .toList();
 
     return RefreshIndicator(
       onRefresh: () async => context.read<MusicCubit>().loadMusic(),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: _buildMediaTabs(),
+            ),
+          ),
+
           // Genre filter chips
           if (state.genres.isNotEmpty)
             SliverToBoxAdapter(
@@ -212,12 +243,12 @@ class _MusicScreenState extends State<MusicScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  const Text('🎵', style: TextStyle(fontSize: 20)),
+                  Text(isVideoTab ? '🎬' : '🎵', style: const TextStyle(fontSize: 20)),
                   const SizedBox(width: 8),
                   Text(
                     state.selectedGenre != null
                         ? '${state.selectedGenre}'
-                        : 'All Tracks',
+                        : (isVideoTab ? 'Music Video' : 'Music Audio'),
                     style: AppStyles.baloo2(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -241,13 +272,17 @@ class _MusicScreenState extends State<MusicScreen> {
 
           // Track list
           if (allTracks.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
+                padding: const EdgeInsets.symmetric(vertical: 40),
                 child: FunEmptyState(
-                  emoji: '🎵',
-                  title: 'No tracks found',
-                  subtitle: 'Try a different genre',
+                  emoji: isVideoTab ? '🎬' : '🎵',
+                  title: isVideoTab ? 'No Music Video Yet' : 'No Music Audio Found',
+                  subtitle: state.selectedGenre != null
+                      ? 'Try a different genre'
+                      : (isVideoTab
+                          ? 'Anasheed music videos will appear here once added.'
+                          : 'Anasheed audio tracks will appear here once added.'),
                 ),
               ),
             )
@@ -295,13 +330,12 @@ class _MusicScreenState extends State<MusicScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
-            AppTheme.clayShadow(
-              color: AppTheme.deepNavy.withValues(alpha: 0.2),
-              blur: 20,
-              dy: 8,
-              spread: -4,
-            ).first,
-          ],
+            BoxShadow(
+              color: CalmTokens.ink.withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+            ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
@@ -360,8 +394,7 @@ class _MusicScreenState extends State<MusicScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.workspace_premium_rounded,
+                            const KidIcon(KidIcons.workspace_premium_rounded,
                               size: 12,
                               color: AppTheme.gold,
                             ),
@@ -461,8 +494,7 @@ class _MusicScreenState extends State<MusicScreen> {
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.play_arrow_rounded,
+                  child: const KidIcon(KidIcons.play_arrow_rounded,
                     size: 26,
                     color: AppTheme.deepNavy,
                   ),
@@ -485,7 +517,7 @@ class _MusicScreenState extends State<MusicScreen> {
         ),
       ),
       child: const Center(
-        child: Icon(Icons.music_note, size: 64, color: AppTheme.white),
+        child: KidIcon(KidIcons.music_note, size: 64, color: AppTheme.white),
       ),
     );
   }
@@ -521,13 +553,12 @@ class _MusicScreenState extends State<MusicScreen> {
             width: 1,
           ),
           boxShadow: [
-            AppTheme.clayShadow(
-              color: AppTheme.deepNavy.withValues(alpha: 0.08),
-              blur: 16,
-              dy: 6,
-              spread: -3,
-            ).first,
-          ],
+            BoxShadow(
+              color: CalmTokens.ink.withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+            ],
         ),
         child: Row(
           children: [
@@ -547,16 +578,14 @@ class _MusicScreenState extends State<MusicScreen> {
                         memCacheHeight: 120,
                         placeholder: (_, _) => Container(
                           color: AppTheme.skyBlueLight,
-                          child: const Icon(
-                            Icons.music_note,
+                          child: const KidIcon(KidIcons.music_note,
                             size: 28,
                             color: AppTheme.white,
                           ),
                         ),
                         errorWidget: (_, _, _) => Container(
                           color: AppTheme.skyBlueLight,
-                          child: const Icon(
-                            Icons.music_note,
+                          child: const KidIcon(KidIcons.music_note,
                             size: 28,
                             color: AppTheme.white,
                           ),
@@ -564,8 +593,7 @@ class _MusicScreenState extends State<MusicScreen> {
                       )
                     : Container(
                         color: AppTheme.skyBlueLight,
-                        child: const Icon(
-                          Icons.music_note,
+                        child: const KidIcon(KidIcons.music_note,
                           size: 28,
                           color: AppTheme.white,
                         ),
@@ -577,8 +605,7 @@ class _MusicScreenState extends State<MusicScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: const Center(
-                          child: Icon(
-                            Icons.lock_rounded,
+                          child: KidIcon(KidIcons.lock_rounded,
                             size: 22,
                             color: AppTheme.gold,
                           ),
@@ -608,8 +635,7 @@ class _MusicScreenState extends State<MusicScreen> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.workspace_premium_rounded,
+                        KidIcon(KidIcons.workspace_premium_rounded,
                           size: 12,
                           color: AppTheme.gold,
                         ),
@@ -663,8 +689,7 @@ class _MusicScreenState extends State<MusicScreen> {
                         const SizedBox(width: 8),
                       ],
                       if (duration.isNotEmpty) ...[
-                        Icon(
-                          Icons.schedule_rounded,
+                        KidIcon(KidIcons.schedule_rounded,
                           size: 12,
                           color: AppTheme.charcoal.withValues(alpha: 0.5),
                         ),
@@ -680,8 +705,7 @@ class _MusicScreenState extends State<MusicScreen> {
                         const SizedBox(width: 8),
                       ],
                       if (playCount > 0) ...[
-                        Icon(
-                          Icons.play_circle_outline_rounded,
+                        KidIcon(KidIcons.play_circle_outline_rounded,
                           size: 12,
                           color: AppTheme.charcoal.withValues(alpha: 0.5),
                         ),
@@ -716,11 +740,86 @@ class _MusicScreenState extends State<MusicScreen> {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
+                child: const KidIcon(KidIcons.play_arrow_rounded,
                   size: 24,
                   color: AppTheme.deepNavy,
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMediaTabs() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppTheme.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: CalmTokens.ink.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _mediaTabChip(
+              label: 'Music Audio',
+              icon: KidIcons.music_note,
+              selected: _mediaTab == _AnasheedMediaTab.audio,
+              onTap: () => setState(() => _mediaTab = _AnasheedMediaTab.audio),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: _mediaTabChip(
+              label: 'Music Video',
+              icon: KidIcons.play_circle_outline_rounded,
+              selected: _mediaTab == _AnasheedMediaTab.video,
+              onTap: () => setState(() => _mediaTab = _AnasheedMediaTab.video),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mediaTabChip({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.sunnyYellow : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            KidIcon(
+              icon,
+              size: 18,
+              color: selected ? AppTheme.deepNavy : AppTheme.charcoal,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppStyles.nunito(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: selected ? AppTheme.deepNavy : AppTheme.charcoal,
               ),
             ),
           ],
@@ -743,6 +842,31 @@ class _MusicScreenState extends State<MusicScreen> {
     if (isLocked) {
       context.push(AppRoutes.paywall);
       return;
+    }
+    final videoId = track['videoId'] as String?;
+    final videoUrl = track['videoUrl'] as String?;
+    if (_isVideoTrack(track)) {
+      if (videoId != null && videoId.isNotEmpty) {
+        context.push(
+          AppRoutes.videoPlayer.replaceFirst(':id', videoId),
+          extra: {
+            'title': track['title'] ?? 'Anasheed Video',
+            'thumbnailUrl': track['coverUrl'],
+          },
+        );
+        return;
+      }
+      if (videoUrl != null && videoUrl.isNotEmpty) {
+        context.push(
+          AppRoutes.videoPlayer.replaceFirst(':id', id),
+          extra: {
+            'title': track['title'] ?? 'Anasheed Video',
+            'thumbnailUrl': track['coverUrl'],
+            'videoUrl': videoUrl,
+          },
+        );
+        return;
+      }
     }
     context.push(
       AppRoutes.musicPlayer,

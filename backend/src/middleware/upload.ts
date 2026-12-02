@@ -4,9 +4,11 @@ import sharp from 'sharp';
 
 const storage = multer.memoryStorage();
 
+const allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
 const fileFilter = (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowedMimes = [
-    'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+    ...allowedImageMimes,
     'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/aac', 'audio/flac',
     'application/pdf',
   ];
@@ -15,6 +17,14 @@ const fileFilter = (_req: Express.Request, file: Express.Multer.File, cb: multer
     cb(null, true);
   } else {
     cb(new AppError(`File type ${file.mimetype} is not allowed`, 400));
+  }
+};
+
+const imageFileFilter = (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  if (allowedImageMimes.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new AppError(`File type ${file.mimetype} is not allowed. Use JPG, PNG, WebP or GIF.`, 400));
   }
 };
 
@@ -97,6 +107,33 @@ export const upload = multer({
 export const uploadImage = upload.single('image');
 export const uploadAudio = upload.single('audio');
 export const uploadPdf = upload.single('pdf');
+
+const allowedVideoMimes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'];
+
+export const uploadVideo = multer({
+  storage,
+  fileFilter: (_req, file, cb) => {
+    if (allowedVideoMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new AppError(`Video type ${file.mimetype} is not allowed. Use MP4, WebM, MOV or M4V.`, 400));
+    }
+  },
+  limits: {
+    fileSize: 100 * 1024 * 1024, // 100 MB max
+  },
+}).single('video');
+
+// Avatar catalog images (admin folder/file upload). Each file is resized
+// server-side before being stored, so the 5 MB limit is a generous ceiling.
+export const uploadAvatarImages = multer({
+  storage,
+  fileFilter: imageFileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 100,
+  },
+}).array('files', 100);
 export const uploadMultiple = upload.fields([
   { name: 'audio', maxCount: 50 },
   { name: 'pdf', maxCount: 5 },

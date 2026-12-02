@@ -77,6 +77,10 @@ model User {
   receivedMessages      Message[]              @relation("MessageReceiver")
   conversations         UserConversation[]
   UpgradeToken          UpgradeToken[]
+  parentPin             ParentPin?
+  parentIdentityLink    ParentIdentityLink?
+  parentVerificationTokens ParentVerificationToken[]
+  nationalIdAuthRequests NationalIdAuthRequest[]
 
   @@index([status])
   @@map("users")
@@ -180,6 +184,73 @@ model PasswordReset {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("password_resets")
+}
+
+// ─────────────────────────────────────────────
+// PARENT PIN & PARENT IDENTITY VERIFICATION
+// ─────────────────────────────────────────────
+
+model ParentPin {
+  userId    String   @id
+  pinHash   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("parent_pins")
+}
+
+/// Only a peppered hash of the verified subject identifier is stored.
+/// No raw National ID number, name, photo or other claim is persisted.
+model ParentIdentityLink {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  method         String
+  subjectHash    String    @unique
+  verifiedAt     DateTime
+  lastVerifiedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("parent_identity_links")
+}
+
+/// Short-lived, single-use token that authorises /parent-pin/set and
+/// /parent-pin/reset. Only the hash is stored.
+model ParentVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  method    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("parent_verification_tokens")
+}
+
+/// One in-flight National ID (eSignet) authorization request.
+model NationalIdAuthRequest {
+  id           String    @id @default(cuid())
+  state        String    @unique
+  userId       String
+  nonce        String
+  codeVerifier String
+  redirectUri  String
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("national_id_auth_requests")
 }
 
 model EmailVerification {
@@ -596,6 +667,7 @@ enum PaymentGateway {
   TELEBIRR
   STRIPE
   CHAPA
+  CHECHEPAY
   MANUAL
 }
 
@@ -603,6 +675,7 @@ enum PaymentStatus {
   PENDING
   COMPLETED
   FAILED
+  EXPIRED
   REFUNDED
 }
 
@@ -622,20 +695,52 @@ model Payment {
   status               PaymentStatus  @default(PENDING)
   couponId             String?
   metadata             Json?
+  // Merchant reference sent to hosted gateways (ChechePay `tx_ref`).
+  txRef                String?        @unique
+  // Last checkout URL returned by the provider (hosted checkout).
+  checkoutUrl          String?
+  // Raw provider status, e.g. PENDING / SUCCEEDED / FAILED.
+  providerStatus       String?
+  // Checkout expiry reported by the provider.
+  expiresAt            DateTime?
+  paidAt               DateTime?
+  failureReason        String?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
 
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  coupon          Coupon?          @relation(fields: [couponId], references: [id])
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon          Coupon?               @relation(fields: [couponId], references: [id])
   subscription    Subscription?
   couponUsage     CouponUsage[]
   invoices        Invoice[]
   transactionLogs TransactionLog[]
+  webhookEvents   PaymentWebhookEvent[]
 
   @@index([userId])
   @@index([status])
   @@index([gateway])
   @@map("payments")
+}
+
+/// Durable record of every provider webhook, used for replay/duplicate
+/// protection. `eventKey` is unique per provider event occurrence.
+model PaymentWebhookEvent {
+  id            String    @id @default(cuid())
+  provider      String
+  eventKey      String    @unique
+  eventType     String
+  transactionId String?
+  txRef         String?
+  payload       Json?
+  processedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  paymentId String?
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([txRef])
+  @@index([provider, createdAt])
+  @@map("payment_webhook_events")
 }
 
 model Coupon {
@@ -784,7 +889,9 @@ model MusicTrack {
   artistId        String?
   album           String?
   coverUrl        String?
-  audioUrl        String
+  audioUrl        String?
+  videoUrl        String?
+  mediaType       String      @default("audio")
   pdfUrl          String?
   genre           String      @default("pop")
   price           Float       @default(0)
@@ -877,6 +984,18 @@ model LeaderboardEntry {
 
   @@index([rank])
   @@map("leaderboard_entries")
+}
+
+model Avatar {
+  id        String   @id @default(cuid())
+  emoji     String
+  imageUrl  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("avatars")
 }
 
 // ─────────────────────────────────────────────
