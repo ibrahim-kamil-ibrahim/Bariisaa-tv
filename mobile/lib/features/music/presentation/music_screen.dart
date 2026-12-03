@@ -72,7 +72,7 @@ class _MusicScreenState extends State<MusicScreen> {
                 return const FunEmptyState(
                   emoji: '🎵',
                   title: 'No Anasheed Yet',
-                  subtitle: 'Music audio and music video will appear here once added.',
+                  subtitle: 'Anasheed audio and video will appear here once added.',
                 );
               }
               return _buildContent(context, state);
@@ -248,7 +248,7 @@ class _MusicScreenState extends State<MusicScreen> {
                   Text(
                     state.selectedGenre != null
                         ? '${state.selectedGenre}'
-                        : (isVideoTab ? 'Music Video' : 'Music Audio'),
+                        : (isVideoTab ? 'Anasheed Video' : 'Anasheed Audio'),
                     style: AppStyles.baloo2(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -277,7 +277,7 @@ class _MusicScreenState extends State<MusicScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: FunEmptyState(
                   emoji: isVideoTab ? '🎬' : '🎵',
-                  title: isVideoTab ? 'No Music Video Yet' : 'No Music Audio Found',
+                  title: isVideoTab ? 'No Anasheed Video Yet' : 'No Anasheed Audio Found',
                   subtitle: state.selectedGenre != null
                       ? 'Try a different genre'
                       : (isVideoTab
@@ -770,7 +770,7 @@ class _MusicScreenState extends State<MusicScreen> {
         children: [
           Expanded(
             child: _mediaTabChip(
-              label: 'Music Audio',
+              label: 'Anasheed Audio',
               icon: KidIcons.music_note,
               selected: _mediaTab == _AnasheedMediaTab.audio,
               onTap: () => setState(() => _mediaTab = _AnasheedMediaTab.audio),
@@ -779,7 +779,7 @@ class _MusicScreenState extends State<MusicScreen> {
           const SizedBox(width: 6),
           Expanded(
             child: _mediaTabChip(
-              label: 'Music Video',
+              label: 'Anasheed Video',
               icon: KidIcons.play_circle_outline_rounded,
               selected: _mediaTab == _AnasheedMediaTab.video,
               onTap: () => setState(() => _mediaTab = _AnasheedMediaTab.video),

@@ -139,7 +139,7 @@ export interface Payment {
   user?: { name: string; email: string };
   amount: number;
   currency: string;
-  method: 'stripe' | 'chapa' | 'telebirr';
+  method: 'chechepay' | 'stripe' | 'manual';
   status: 'completed' | 'pending' | 'failed' | 'cancelled';
   description?: string;
   createdAt: string;

@@ -13,11 +13,12 @@ class StoryDetailLoading extends StoryDetailState {}
 
 class StoryDetailLoaded extends StoryDetailState {
   final Map<String, dynamic> story;
+  final List<Map<String, dynamic>> relatedStories;
 
-  const StoryDetailLoaded(this.story);
+  const StoryDetailLoaded(this.story, {this.relatedStories = const []});
 
   @override
-  List<Object?> get props => [story];
+  List<Object?> get props => [story, relatedStories];
 }
 
 class StoryDetailError extends StoryDetailState {

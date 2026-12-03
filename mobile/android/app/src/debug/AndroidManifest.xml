@@ -4,4 +4,14 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- The Android emulator's virtual GPU + Impeller can blank or corrupt
+         the Flutter surface when a VideoPlayer ImageReader texture is
+         created/released. Keep Skia in debug builds for emulator stability;
+         release builds keep Flutter's default Impeller backend. -->
+    <application>
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
+    </application>
 </manifest>

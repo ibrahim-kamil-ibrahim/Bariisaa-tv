@@ -2,7 +2,7 @@ class AppConstants {
   static const String appName = 'Bariisaa Tv';
 
   /// Live backend (nginx + SSL on the VPS, proxied to the Docker API on :4000).
-  static const String prodBaseUrl = 'https://bariisaa-tv.skoolific.com/api/v1';
+  static const String prodBaseUrl = 'https://naik.bariisaatv.com/api/v1';
 
   /// Explicit override for builds/CI: flutter run/build --dart-define=API_URL=...
   /// Example: --dart-define=API_URL=https://staging.api.example.com/api/v1
@@ -83,6 +83,41 @@ class AppConstants {
   /// Back-compatible alias: resolves a backend URL to the correct host for
   /// the current platform. Delegates to [resolveMediaUrl].
   static String resolveUrl(String url) => resolveMediaUrl(url) ?? url;
+
+  /// User avatars may be either an emoji (e.g. "🦁") or an image URL/path
+  /// (e.g. "https://…", "/uploads/…", "avatars/x.png"). Emoji strings never
+  /// contain a colon or a slash, so that is enough to tell them apart.
+  static bool isImageAvatar(String? value) {
+    final v = value?.trim();
+    if (v == null || v.isEmpty) return false;
+    return v.contains('/') || v.contains(':');
+  }
+
+  /// Returns the emoji part of an avatar value, or null when it is an image.
+  static String? avatarEmoji(String? value) {
+    final v = value?.trim();
+    if (v == null || v.isEmpty || isImageAvatar(v)) return null;
+    return v;
+  }
+
+  /// Default gender portraits bundled with the app. Signup step 3 picks an
+  /// emoji (👧/👦); profile surfaces map it to the matching portrait image.
+  static const String defaultBoyAvatar = 'assets/images/default_boy.png';
+  static const String defaultGirlAvatar = 'assets/images/default_girl.png';
+
+  /// Portrait asset for an avatar/gender value, or null when neither carries
+  /// a boy/girl marker (custom images, other emojis, signed-out users).
+  static String? genderPortrait(String? avatarValue, {String? gender}) {
+    final v = (avatarValue ?? '').trim().toLowerCase();
+    final g = (gender ?? '').trim().toLowerCase();
+    if (v.contains('👦') || v.contains('boy') || g == 'boy') {
+      return defaultBoyAvatar;
+    }
+    if (v.contains('👧') || v.contains('girl') || g == 'girl') {
+      return defaultGirlAvatar;
+    }
+    return null;
+  }
 
   static const int maxDevices = 5;
   static const int pageSize = 20;

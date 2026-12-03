@@ -155,7 +155,7 @@ class _ButtonsPreview extends StatelessWidget {
         ),
         CategoryBlob(
           emoji: '🎵',
-          label: 'Music',
+          label: 'Anasheed',
           color: AppTheme.softPurple,
           onTap: () {},
         ),

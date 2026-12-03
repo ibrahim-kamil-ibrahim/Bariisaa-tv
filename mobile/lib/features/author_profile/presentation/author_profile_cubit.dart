@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/author_profile_state.dart';
 import '../data/author_profile_repository.dart';
@@ -22,7 +23,7 @@ class AuthorProfileCubit extends Cubit<AuthorProfileState> {
         ),
       );
     } catch (e) {
-      emit(AuthorProfileError('Failed to load author: $e'));
+      emit(AuthorProfileError(mapApiError(e).message));
     }
   }
 }

@@ -39,6 +39,8 @@ dependencies:
 
   pdfrx: ^2.4.8
   url_launcher: ^6.3.1
+  webview_flutter: ^4.14.1
+  flutter_svg: ^2.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -55,17 +57,20 @@ flutter:
     - assets/images/mascot_avatar.png
     - assets/images/theme_avatar_fallback.png
     - assets/images/theme_bg_fallback.png
+    - assets/images/signup_boy.jpg
+    - assets/images/signup_boy.gif
+    - assets/images/signup_girl.jpg
+    - assets/images/signup_girl.gif
+    - assets/images/default_boy.png
+    - assets/images/default_girl.png
+    - assets/videos/intro.mp4
+    - assets/icons/bariisaa/
+    - assets/icons/kids/
 
   fonts:
     - family: NotoSansEthiopic
       fonts:
         - asset: assets/fonts/NotoSansEthiopic.ttf
-    - family: Baloo2
-      fonts:
-        - asset: assets/fonts/Baloo2.woff2
-    - family: Nunito
-      fonts:
-        - asset: assets/fonts/Nunito.woff2
 
 dependency_overrides:
   # Vendored copy with a fix for the hot-restart crash:

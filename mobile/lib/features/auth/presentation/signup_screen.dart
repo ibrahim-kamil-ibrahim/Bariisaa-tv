@@ -114,8 +114,8 @@ class _SignupScreenState extends State<SignupScreen> {
       _showError('Username can only contain letters, numbers, and underscores');
       return false;
     }
-    if (_passwordController.text.length < 4) {
-      _showError('Password must be at least 4 characters');
+    if (_passwordController.text.length < 8) {
+      _showError('Password must be at least 8 characters');
       return false;
     }
     return true;
@@ -629,7 +629,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
                     decoration: _inputDecoration(
-                      'At least 4 characters',
+                      'At least 8 characters',
                       icon: AppIcons.lock_outline_rounded,
                     ).copyWith(
                       suffixIcon: IconButton(

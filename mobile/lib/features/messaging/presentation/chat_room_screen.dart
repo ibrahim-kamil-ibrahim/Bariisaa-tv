@@ -1,9 +1,11 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../shared/models/models.dart';
 import '../domain/messaging_state.dart';
 import '../presentation/messaging_cubit.dart';
@@ -50,35 +52,39 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final otherAvatar = widget.otherUser.avatarUrl?.trim() ?? '';
+    final otherAvatarEmoji = AppConstants.avatarEmoji(otherAvatar);
+    final otherAvatarIsImage = AppConstants.isImageAvatar(otherAvatar);
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: KidsIconButton(
           onTap: () => context.pop(),
-          child: const Icon(Icons.arrow_back_rounded, color: AppTheme.darkNavy),
+          child: const AppIcon(AppIcons.arrow_back_rounded, color: AppTheme.darkNavy),
         ),
         title: Row(
           children: [
             CircleAvatar(
               radius: 20,
               backgroundColor: AppTheme.skyBlue.withValues(alpha: 0.15),
-              backgroundImage: widget.otherUser.avatarUrl != null
-                  ? NetworkImage(AppConstants.resolveUrl(widget.otherUser.avatarUrl!))
+              backgroundImage: otherAvatarIsImage
+                  ? NetworkImage(AppConstants.resolveUrl(otherAvatar))
                   : null,
-              child: widget.otherUser.avatarUrl == null
-                  ? Text(
-                      widget.otherUser.name.isNotEmpty
-                          ? widget.otherUser.name[0].toUpperCase()
-                          : '?',
+              child: otherAvatarIsImage
+                  ? null
+                  : Text(
+                      otherAvatarEmoji ??
+                          (widget.otherUser.name.isNotEmpty
+                              ? widget.otherUser.name[0].toUpperCase()
+                              : '?'),
                       style: AppStyles.nunito(
-                        fontSize: 16,
+                        fontSize: otherAvatarEmoji != null ? 20 : 16,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.skyBlue,
                       ),
-                    )
-                  : null,
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -174,7 +180,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
         decoration: BoxDecoration(
-          color: isMe ? AppTheme.skyBlue : AppTheme.cardPurple,
+          color: isMe ? AppTheme.skyBlue : AppTheme.offWhite,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -216,8 +222,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 ),
                 if (isMe && message.isRead) ...[
                   const SizedBox(width: 4),
-                  Icon(
-                    Icons.done_all,
+                  AppIcon(AppIcons.done_all,
                     size: 14,
                     color: Colors.white.withValues(alpha: 0.7),
                   ),
@@ -233,7 +238,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   Widget _buildMessageInput() {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: const BoxDecoration(color: AppTheme.cardPurple),
+      decoration: const BoxDecoration(color: AppTheme.offWhite),
       child: SafeArea(
         child: Row(
           children: [
@@ -252,7 +257,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
-                  fillColor: AppTheme.creamBg,
+                  fillColor: CalmTokens.surfaceMuted,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 10,
@@ -269,8 +274,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               ),
               child: KidsIconButton(
                 onTap: _sendMessage,
-                child: const Icon(
-                  Icons.send_rounded,
+                child: const AppIcon(AppIcons.send_rounded,
                   color: Colors.white,
                   size: 20,
                 ),

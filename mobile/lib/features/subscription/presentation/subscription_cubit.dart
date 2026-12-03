@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/subscription_state.dart';
 import '../data/subscription_repository.dart';
@@ -22,7 +23,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
           isLocked: currentSub == null, accessTier: currentSub?.plan.currency.isNotEmpty == true ? 'PAID' : 'FREE'));
     } catch (e) {
       if (isClosed) return;
-      emit(SubscriptionError('Failed to load plans: $e'));
+      emit(SubscriptionError(mapApiError(e).message));
     }
   }
 
@@ -70,7 +71,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       ));
     } catch (e) {
       if (isClosed) return;
-      emit(SubscriptionError('Payment failed: $e'));
+      emit(SubscriptionError(mapApiError(e).message));
     }
   }
 
@@ -83,7 +84,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       checkStatus();
     } catch (e) {
       if (isClosed) return;
-      emit(SubscriptionError('Failed to cancel: $e'));
+      emit(SubscriptionError(mapApiError(e).message));
     }
   }
 
@@ -95,7 +96,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       emit(PaymentHistoryLoaded(payments));
     } catch (e) {
       if (isClosed) return;
-      emit(SubscriptionError('Failed to load history: $e'));
+      emit(SubscriptionError(mapApiError(e).message));
     }
   }
 

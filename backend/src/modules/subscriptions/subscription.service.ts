@@ -2,11 +2,14 @@ import prisma from '../../config/database';
 import { AppError } from '../../middleware/errorHandler';
 import { sendPushToDevices } from '../../utils/push';
 import { sendSubscriptionReminder } from '../../utils/email';
-import { stripeConfig, chapaConfig, telebirrConfig } from '../../config/payment';
+import { stripeConfig, chechepayConfig } from '../../config/payment';
 import { env } from '../../config/environment';
+import {
+  generateTxRef,
+  initializeTransaction as initializeChechepay,
+  isChechepayConfigured,
+} from '../payments/chechepay.service';
 import Stripe from 'stripe';
-import axios from 'axios';
-import crypto from 'crypto';
 
 export async function getPlans() {
   return prisma.subscriptionPlan.findMany({
@@ -113,7 +116,7 @@ export async function getManualPaymentInstructions(channel: 'BANK' | 'MOBILE_MON
   }
   return {
     type: 'MOBILE_MONEY' as const,
-    provider: configured.mobileProvider || 'Telebirr',
+    provider: configured.mobileProvider || 'Mobile Money',
     phoneNumber: configured.mobileNumber || '0911000000',
     accountName: configured.mobileAccountName || 'Bariisaa TV PLC',
   };
@@ -123,7 +126,7 @@ export async function subscribe(
   userId: string,
   planId: string,
   couponCode: string | undefined,
-  gateway: 'TELEBIRR' | 'STRIPE' | 'CHAPA' | 'MANUAL',
+  gateway: 'CHECHEPAY' | 'STRIPE' | 'MANUAL',
   manualOptions?: { channel?: 'BANK' | 'MOBILE_MONEY'; accountName?: string; reference?: string }
 ) {
   const plan = await prisma.subscriptionPlan.findUnique({
@@ -182,6 +185,22 @@ export async function subscribe(
     couponId = coupon.id;
   }
 
+  if (gateway === 'CHECHEPAY') {
+    if (!isChechepayConfigured()) {
+      throw new AppError('ChechePay is not available right now. Please use another method.', 503);
+    }
+    // ChechePay settles in ETB; never convert silently or invent a rate.
+    if (plan.currency.toUpperCase() !== chechepayConfig.currency) {
+      throw new AppError(
+        `ChechePay charges in ${chechepayConfig.currency}, but this plan is priced in ${plan.currency}.`,
+        400
+      );
+    }
+    if (finalAmount <= 0) {
+      throw new AppError('This plan is not payable with ChechePay.', 400);
+    }
+  }
+
   const payment = await prisma.payment.create({
     data: {
       userId,
@@ -233,87 +252,98 @@ export async function subscribe(
       where: { id: payment.id },
       data: { gatewayTransactionId: session.id },
     });
-  } else if (gateway === 'CHAPA') {
-    const txRef = `chapa-${payment.id}-${Date.now()}`;
+  } else if (gateway === 'CHECHEPAY') {
+    // Hosted checkout: the backend creates the transaction and returns the
+    // signed checkout_url. The browser redirect alone never activates access;
+    // activation happens only in the signed webhook / verified status flow.
+    const txRef = generateTxRef(payment.id);
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true, phone: true },
+    });
 
-    const response = await axios.post(
-      `${chapaConfig.baseUrl}/transaction/initialize`,
-      {
+    try {
+      const checkout = await initializeChechepay({
+        paymentId: payment.id,
+        txRef,
         amount: finalAmount,
-        currency: plan.currency,
-        email: 'user@example.com',
-        first_name: 'User',
-        last_name: 'Naik',
-        tx_ref: txRef,
-        callback_url: `${env.APP_URL}/api/v1/payments/webhooks/chapa`,
-        return_url: `${env.APP_URL}/payment/success`,
-        customization: {
-          title: 'Naik Subscription',
-          description: `${plan.name} - ${plan.durationMonths} months`,
+        currency: plan.currency.toUpperCase(),
+        phoneNumber: user?.phone,
+        payerName: user?.name,
+        payerEmail: user?.email,
+      });
+
+      paymentUrl = checkout.checkoutUrl;
+      checkoutInfo = {
+        provider: 'CHECHEPAY',
+        mode: 'hosted',
+        txRef: checkout.txRef,
+        transactionId: checkout.transactionId,
+        quotedAmount: checkout.quotedAmount,
+        totalAmount: checkout.totalAmount,
+        feeAmount: checkout.feeAmount,
+        currency: checkout.currency,
+        expiresAt: checkout.expiresAt ? checkout.expiresAt.toISOString() : null,
+      };
+
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: {
+          gatewayTransactionId: checkout.transactionId,
+          txRef: checkout.txRef,
+          checkoutUrl: checkout.checkoutUrl,
+          providerStatus: 'PENDING',
+          expiresAt: checkout.expiresAt,
+          metadata: {
+            provider: 'CHECHEPAY',
+            userId,
+            planId,
+            txRef: checkout.txRef,
+            transactionId: checkout.transactionId,
+            quotedAmount: checkout.quotedAmount,
+            totalAmount: checkout.totalAmount,
+            baseAmount: checkout.baseAmount,
+            feeAmount: checkout.feeAmount,
+            feeInclusionType: checkout.feeInclusionType,
+            currency: checkout.currency,
+          },
         },
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${chapaConfig.secretKey}`,
-          'Content-Type': 'application/json',
+      });
+
+      await prisma.transactionLog.create({
+        data: {
+          paymentId: payment.id,
+          userId,
+          gateway: 'CHECHEPAY',
+          eventType: 'payment.initialized',
+          amount: finalAmount,
+          currency: plan.currency,
+          gatewayTxId: checkout.transactionId,
+          status: 'SUCCESS',
         },
-      }
-    );
-
-    paymentUrl = response.data.data.checkout_url;
-    checkoutInfo = { txRef };
-
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: { gatewayTransactionId: txRef },
-    });
-  } else if (gateway === 'TELEBIRR') {
-    const nonce = Date.now().toString();
-    const timestamp = new Date().toISOString();
-
-    const payload = {
-      appId: telebirrConfig.merchantId,
-      appKey: telebirrConfig.appKey,
-      merchantOrderNo: payment.id,
-      totalAmount: Math.round(finalAmount * 100),
-      currency: plan.currency,
-      nonce,
-      timestamp,
-      notifyUrl: `${env.APP_URL}/api/v1/payments/webhooks/telebirr`,
-      returnUrl: `${env.APP_URL}/payment/success`,
-      cancelUrl: `${env.APP_URL}/payment/cancel`,
-    };
-
-    const signData = Object.keys(payload)
-      .sort()
-      .map((key) => `${key}=${(payload as any)[key]}`)
-      .join('&');
-
-    const signature = crypto
-      .createHmac('sha256', telebirrConfig.appSecret)
-      .update(signData)
-      .digest('hex');
-
-    const response = await axios.post(
-      `${telebirrConfig.baseUrl}/api/open/v3/trade/precreate`,
-      {
-        ...payload,
-        sign: signature,
-      },
-      {
-        headers: {
-          'Content-Type': 'application/json',
+      });
+    } catch (error) {
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: 'FAILED',
+          txRef,
+          failureReason: ((error as Error)?.message || 'ChechePay initialization failed').slice(0, 240),
         },
-      }
-    );
-
-    paymentUrl = response.data.data.toPayUrl;
-    checkoutInfo = { merchantOrderNo: payment.id };
-
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: { gatewayTransactionId: payment.id },
-    });
+      });
+      await prisma.transactionLog.create({
+        data: {
+          paymentId: payment.id,
+          userId,
+          gateway: 'CHECHEPAY',
+          eventType: 'payment.initialize_failed',
+          amount: finalAmount,
+          currency: plan.currency,
+          status: 'FAILED',
+        },
+      });
+      throw error;
+    }
   } else if (gateway === 'MANUAL') {
     // Manual payment (bank transfer / mobile money): store user's reference,
     // return account instructions, and leave payment PENDING until an admin approves.

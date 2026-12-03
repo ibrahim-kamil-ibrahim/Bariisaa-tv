@@ -1,20 +1,34 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
 import 'music_player_state.dart';
 import '../data/music_repository.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/di/injection.dart';
+import '../../offline/data/offline_repository.dart';
+import '../../audio_player/data/audio_handler.dart';
+import '../../audio_player/presentation/audio_player_cubit.dart';
 
 class MusicPlayerCubit extends Cubit<MusicPlayerState> {
   final MusicRepository _repository;
-  final AudioPlayer _player = AudioPlayer();
+  final BariisaaTvAudioHandler _handler;
   Timer? _sleepTimer;
   StreamSubscription? _positionSub;
   StreamSubscription? _durationSub;
   StreamSubscription? _playerStateSub;
   bool _closed = false;
 
-  MusicPlayerCubit(this._repository) : super(MusicPlayerInitial()) {
+  /// The shared player owned by [BariisaaTvAudioHandler] which enables
+  /// background playback, lock-screen controls, and notification media session.
+  AudioPlayer get _player => _handler.player;
+  AudioPlayer get player => _player;
+
+  MusicPlayerCubit(this._repository, this._handler) : super(MusicPlayerInitial()) {
+    _handler.onSkipToNext = next;
+    _handler.onSkipToPrevious = previous;
+
     _positionSub = _player.positionStream.listen((position) {
       if (_closed) return;
       if (state is MusicPlayerLoaded) {
@@ -45,17 +59,28 @@ class MusicPlayerCubit extends Cubit<MusicPlayerState> {
     });
   }
 
-  AudioPlayer get player => _player;
-
   Future<void> loadTrack(
     Map<String, dynamic> track, {
     List<Map<String, dynamic>> playlist = const [],
     int index = 0,
   }) async {
     if (isClosed) return;
+    final id = track['id'] as String? ?? '';
+
+    // If this track is already playing or loaded in session, keep playing without interruption
+    if (state is MusicPlayerLoaded && (state as MusicPlayerLoaded).id == id) {
+      return;
+    }
+
+    // Stop any active audiobook if playing
+    try {
+      if (getIt.isRegistered<AudioPlayerCubit>()) {
+        getIt<AudioPlayerCubit>().stopPlayback();
+      }
+    } catch (_) {}
+
     emit(MusicPlayerLoading());
     try {
-      final id = track['id'] as String? ?? '';
       final audioUrl = track['audioUrl'] as String? ?? '';
       final resolvedUrl = await _repository.getPlayUrl(id);
 
@@ -73,13 +98,39 @@ class MusicPlayerCubit extends Cubit<MusicPlayerState> {
       );
       emit(loaded);
 
-      if (loaded.audioUrl != null && loaded.audioUrl!.isNotEmpty) {
-        await _player.setUrl(AppConstants.resolveUrl(loaded.audioUrl!));
+      // Register track metadata with background audio service
+      _handler.setTrackMediaItem(
+        id: id,
+        title: loaded.title,
+        artist: loaded.artist,
+        coverUrl: loaded.coverUrl,
+      );
+
+      final offlinePath =
+          await getIt<OfflineRepository>().getLocalFilePath(id, 'music');
+      Duration? initialDuration;
+      if (offlinePath != null && File(offlinePath).existsSync()) {
+        initialDuration = await _player.setFilePath(offlinePath);
         _player.play();
+      } else if (loaded.audioUrl != null && loaded.audioUrl!.isNotEmpty) {
+        initialDuration =
+            await _player.setUrl(AppConstants.resolveUrl(loaded.audioUrl!));
+        _player.play();
+      }
+
+      if (initialDuration != null && !isClosed && state is MusicPlayerLoaded) {
+        emit((state as MusicPlayerLoaded).copyWith(duration: initialDuration));
+        _handler.setTrackMediaItem(
+          id: id,
+          title: loaded.title,
+          artist: loaded.artist,
+          coverUrl: loaded.coverUrl,
+          duration: initialDuration,
+        );
       }
     } catch (e) {
       if (isClosed) return;
-      emit(MusicPlayerError('Failed to load track: $e'));
+      emit(MusicPlayerError(mapApiError(e).message));
     }
   }
 
@@ -161,6 +212,14 @@ class MusicPlayerCubit extends Cubit<MusicPlayerState> {
     }
   }
 
+  void stopPlayback() {
+    _sleepTimer?.cancel();
+    _player.stop();
+    if (!isClosed) {
+      emit(MusicPlayerInitial());
+    }
+  }
+
   @override
   Future<void> close() {
     _closed = true;
@@ -168,7 +227,8 @@ class MusicPlayerCubit extends Cubit<MusicPlayerState> {
     _positionSub?.cancel();
     _durationSub?.cancel();
     _playerStateSub?.cancel();
-    _player.dispose();
+    // Do NOT dispose _player because BariisaaTvAudioHandler owns it
+    // and keeps it playing in background.
     return super.close();
   }
 }

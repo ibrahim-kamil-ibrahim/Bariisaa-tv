@@ -50,6 +50,78 @@ describe('AuthService', () => {
     });
   });
 
+  describe('Signup onboarding profile', () => {
+    it('persists profileData and mirrors the avatar into avatarUrl (username signup)', async () => {
+      const profileData = { age: 9, gender: 'BOY', avatar: '🦁' };
+
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      mockPrisma.user.create.mockImplementation((args: any) =>
+        Promise.resolve({
+          id: 'user-2',
+          username: args.data.username,
+          name: args.data.name,
+          avatarUrl: args.data.avatarUrl,
+          emailVerified: false,
+          phoneVerified: false,
+          profileData: args.data.profileData,
+          createdAt: new Date(),
+        })
+      );
+      mockPrisma.refreshToken.create.mockResolvedValue({});
+
+      const result = await authService.signupWithUsername(
+        'newkid',
+        'StrongPass1!',
+        'New Kid',
+        profileData
+      );
+
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            profileData,
+            avatarUrl: '🦁',
+          }),
+        })
+      );
+      expect(result.user).toMatchObject({
+        avatarUrl: '🦁',
+        profileData,
+      });
+    });
+
+    it('persists profileData for email signup', async () => {
+      const profileData = { age: 12, gender: 'GIRL', avatar: '🐯' };
+
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      mockPrisma.user.create.mockImplementation((args: any) =>
+        Promise.resolve({
+          id: 'user-3',
+          email: args.data.email,
+          name: args.data.name,
+          avatarUrl: args.data.avatarUrl,
+          emailVerified: false,
+          phoneVerified: false,
+          profileData: args.data.profileData,
+          createdAt: new Date(),
+        })
+      );
+      mockPrisma.emailVerification.create.mockResolvedValue({});
+      mockPrisma.refreshToken.create.mockResolvedValue({});
+
+      await authService.signupWithEmail('new@naik.com', 'StrongPass1!', 'New Kid', profileData);
+
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            profileData,
+            avatarUrl: '🐯',
+          }),
+        })
+      );
+    });
+  });
+
   describe('login', () => {
     it('should return tokens for valid credentials', async () => {
       const password = 'StrongPass1!';

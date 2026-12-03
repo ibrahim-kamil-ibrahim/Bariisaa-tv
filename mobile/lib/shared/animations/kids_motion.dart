@@ -30,7 +30,7 @@ class _BouncyScaleState extends State<BouncyScale>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: KidsMotion.durationFast,
+      duration: BariisaaMotion.press,
     );
     _scale = Tween<double>(
       begin: 1.0,
@@ -46,17 +46,19 @@ class _BouncyScaleState extends State<BouncyScale>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = BariisaaMotion.reducedMotion(context);
     return GestureDetector(
-      onTapDown: (_) => _controller.forward(),
-      onTapUp: (_) {
-        _controller.reverse();
-        widget.onTap?.call();
-      },
-      onTapCancel: () => _controller.reverse(),
+      behavior: HitTestBehavior.opaque,
+      onTapDown: reduceMotion ? null : (_) => _controller.forward(),
+      onTapUp: reduceMotion ? null : (_) => _controller.reverse(),
+      onTapCancel: reduceMotion ? null : () => _controller.reverse(),
+      onTap: widget.onTap,
       child: AnimatedBuilder(
         animation: _scale,
-        builder: (context, child) =>
-            Transform.scale(scale: _scale.value, child: child),
+        builder: (context, child) => Transform.scale(
+          scale: reduceMotion ? 1.0 : _scale.value,
+          child: child,
+        ),
         child: widget.child,
       ),
     );
@@ -186,4 +188,83 @@ class KidsMotion {
   static const Duration durationFast = Duration(milliseconds: 150);
   static const Duration durationBase = Duration(milliseconds: 250);
   static const Duration durationSlow = Duration(milliseconds: 300);
+}
+
+/// ─────────────────────────────────────────────────────────────
+///  BARIISAA MOTION — single source of truth for app-wide motion.
+///
+///  Every reusable animated widget reads its timing from here so the
+///  whole app shares one animation language.
+/// ─────────────────────────────────────────────────────────────
+class BariisaaMotion {
+  BariisaaMotion._();
+
+  // Durations
+  static const Duration press = Duration(milliseconds: 140);
+  static const Duration basicDuration = Duration(milliseconds: 250);
+  static const Duration icon = Duration(milliseconds: 220);
+  static const Duration card = Duration(milliseconds: 200);
+  static const Duration screen = Duration(milliseconds: 300);
+  static const Duration dialog = Duration(milliseconds: 240);
+  static const Duration success = Duration(milliseconds: 550);
+  static const Duration stagger = Duration(milliseconds: 60);
+  static const Duration reduced = Duration.zero;
+
+  // Curves
+  static const Curve standard = Curves.easeOutCubic;
+  static const Curve inOut = Curves.easeInOut;
+  static const Curve emphasized = Curves.easeOutBack;
+  static const Curve playful = Curves.easeOutBack;
+
+  /// Press feedback scale used by buttons and cards.
+  static const double pressedScale = 0.95;
+
+  /// True when the OS asks apps to reduce motion.
+  static bool reducedMotion(BuildContext context) {
+    final media = MediaQuery.maybeOf(context);
+    return media?.disableAnimations ?? false;
+  }
+
+  /// Zero when reduced motion is on, otherwise [duration].
+  static Duration adapt(BuildContext context, Duration duration) {
+    return reducedMotion(context) ? reduced : duration;
+  }
+}
+
+/// App-wide page transition: fade + small slide, with an optional
+/// scale-down of the outgoing page. Respects reduced motion.
+class BariisaaPageTransitionsBuilder extends PageTransitionsBuilder {
+  const BariisaaPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (BariisaaMotion.reducedMotion(context)) return child;
+
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: BariisaaMotion.standard,
+      reverseCurve: Curves.easeInCubic,
+    );
+
+    final outgoing = Tween<double>(begin: 1.0, end: 0.98).animate(
+      CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOut),
+    );
+
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.025),
+          end: Offset.zero,
+        ).animate(curved),
+        child: ScaleTransition(scale: outgoing, child: child),
+      ),
+    );
+  }
 }

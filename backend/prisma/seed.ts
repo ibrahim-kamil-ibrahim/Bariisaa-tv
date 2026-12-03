@@ -150,12 +150,17 @@ async function main() {
     { key: 'session_timeout_minutes', value: '60', type: 'number', group: 'security', label: 'Session Timeout (Minutes)' },
     { key: 'currency', value: 'USD', type: 'string', group: 'billing', label: 'Default Currency' },
     { key: 'trial_duration_days', value: '7', type: 'number', group: 'billing', label: 'Free Trial Days' },
+    // Admin-managed intro video: a Media library id (uploaded from the admin
+    // Settings page) or a full http(s) URL. Empty → app plays the bundled intro.
+    { key: 'intro_video_id', value: '', type: 'string', group: 'general', label: 'Intro Video (Media ID or URL)' },
   ];
 
   for (const setting of defaultSettings) {
     await prisma.appSetting.upsert({
       where: { key: setting.key },
-      update: { value: setting.value },
+      // Never clobber an admin-chosen intro video on a re-seed: the key is
+      // only a default (empty = play the bundled intro).
+      update: setting.key === 'intro_video_id' ? {} : { value: setting.value },
       create: setting,
     });
   }
@@ -198,6 +203,17 @@ async function main() {
     });
   }
   console.log('Explore categories seeded.');
+
+  // Seed the default signup avatars (managed via the admin "Avatars" CRUD).
+  // Idempotent: only seeds when the table is empty so admins can freely add/remove.
+  const avatarCount = await prisma.avatar.count();
+  if (avatarCount === 0) {
+    const defaultAvatars = ['🦁', '🐯', '🐻', '🦊', '🐸', '🐵', '🐶', '🐱', '🐼'];
+    for (let i = 0; i < defaultAvatars.length; i++) {
+      await prisma.avatar.create({ data: { emoji: defaultAvatars[i], sortOrder: i } });
+    }
+    console.log('Default avatars seeded.');
+  }
 }
 
 main()

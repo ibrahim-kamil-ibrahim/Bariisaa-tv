@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/discovery_state.dart';
@@ -36,7 +37,7 @@ class DiscoveryCubit extends Cubit<DiscoveryState> {
       );
     } catch (e) {
       if (isClosed) return;
-      emit(DiscoveryError('Failed to search: $e'));
+      emit(DiscoveryError(mapApiError(e).message));
     }
   }
 
@@ -45,18 +46,34 @@ class DiscoveryCubit extends Cubit<DiscoveryState> {
     // Refreshing while content is already on screen must not blank the UI.
     if (state is! CategoriesLoaded) emit(DiscoveryLoading());
 
-    Future<T> guard<T>(Future<T> future, T fallback) async {
+    // Tracks whether a *primary* endpoint actually failed, so we can tell a
+    // genuine network/backend outage apart from a reachable-but-empty backend
+    // (e.g. a freshly deployed server with no content published yet).
+    var categoriesFailed = false;
+
+    Future<T> guard<T>(
+      Future<T> future,
+      T fallback, {
+      void Function()? onError,
+    }) async {
       try {
         return await future;
       } catch (e) {
         if (kDebugMode) debugPrint('discovery load failed: $e');
+        onError?.call();
         return fallback;
       }
     }
 
     // First paint: categories + recommendations (above-the-fold content).
     final first = await Future.wait<dynamic>([
-      guard(_repository.getCategories(), <CategoryModel>[]),
+      guard(
+        _repository.getCategories(),
+        <CategoryModel>[],
+        onError: () => categoriesFailed = true,
+      ),
+      // getForYou never throws — it internally falls back to the public
+      // featured/popular shelf and returns [] on failure.
       guard(_repository.getForYou(limit: 8), <BookModel>[]),
     ]);
     if (isClosed) return;
@@ -67,11 +84,18 @@ class DiscoveryCubit extends Cubit<DiscoveryState> {
     final audiobooks = books.where((b) => b.audioFile != null).toList();
 
     if (categories.isEmpty && books.isEmpty) {
-      emit(
-        const DiscoveryError(
-          'Unable to load the home screen. Check your internet connection and try again.',
-        ),
-      );
+      if (categoriesFailed) {
+        // The backend is unreachable — a retry is meaningful here.
+        emit(
+          const DiscoveryError(
+            'Unable to load the home screen. Check your internet connection and try again.',
+          ),
+        );
+      } else {
+        // The backend responded but has no content yet. Show the friendly
+        // "Nothing to show yet" empty state instead of a misleading error.
+        emit(const CategoriesLoaded([]));
+      }
       return;
     }
 
@@ -147,7 +171,6 @@ class DiscoveryCubit extends Cubit<DiscoveryState> {
         'badge': 'STORY',
       });
     }
-    featuredContent.shuffle();
 
     if (isClosed) return;
     emit(
@@ -196,7 +219,7 @@ class DiscoveryCubit extends Cubit<DiscoveryState> {
       );
     } catch (e) {
       if (isClosed) return;
-      emit(DiscoveryError('Failed to load book: $e'));
+      emit(DiscoveryError(mapApiError(e).message));
     }
   }
 

@@ -1,11 +1,16 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
+import '../../../core/utils/money.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/animations/animated_widgets.dart';
 import '../presentation/subscription_cubit.dart';
 import '../domain/subscription_state.dart';
 
@@ -26,7 +31,7 @@ class _PlansScreenState extends State<PlansScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       body: BlocConsumer<SubscriptionCubit, SubscriptionState>(
         listener: (context, state) {
           if (state is SubscriptionSuccess) {
@@ -34,7 +39,13 @@ class _PlansScreenState extends State<PlansScreen> {
           }
           if (state is SubscriptionError) {
             if (state.message.contains('Failed to load')) return;
-            context.push(AppRoutes.paymentFailure);
+            if (state.message.toLowerCase().contains('expired') ||
+                state.message.toLowerCase().contains('token') ||
+                state.message.toLowerCase().contains('unauthorized') ||
+                state.message.toLowerCase().contains('sign in')) {
+              return;
+            }
+            context.push(AppRoutes.paymentFailure, extra: state.message);
           }
         },
         builder: (context, state) {
@@ -68,35 +79,34 @@ class _PlansScreenState extends State<PlansScreen> {
                   SliverAppBar(
                     pinned: true,
                     expandedHeight: 220,
-                    backgroundColor: AppTheme.deepNavy,
+                    backgroundColor: Colors.transparent,
                     leading: Padding(
                       padding: const EdgeInsets.all(8),
                       child: GestureDetector(
-                        onTap: () => context.pop(),
+                        onTap: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(AppRoutes.discovery);
+                          }
+                        },
                         child: Container(
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppTheme.white.withValues(alpha: 0.2),
+                            color: AppTheme.darkNavy.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(
-                            Icons.arrow_back_rounded,
+                          child: const AppIcon(AppIcons.arrow_back_rounded,
                             size: 24,
-                            color: AppTheme.white,
+                            color: AppTheme.darkNavy,
                           ),
                         ),
                       ),
                     ),
                     flexibleSpace: FlexibleSpaceBar(
                       background: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [AppTheme.deepNavy, AppTheme.darkNavy, Color(0xFF2A3A6A)],
-                          ),
-                        ),
+                        color: CalmTokens.surface,
                         child: SafeArea(
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
@@ -107,16 +117,16 @@ class _PlansScreenState extends State<PlansScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.sunnyYellow.withValues(alpha: 0.2),
+                                    color: AppTheme.skyBlue.withValues(alpha: 0.18),
                                     borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(color: AppTheme.sunnyYellow.withValues(alpha: 0.4)),
+                                    border: Border.all(color: AppTheme.skyBlue.withValues(alpha: 0.4)),
                                   ),
                                   child: Text(
                                     'PREMIUM',
                                     style: AppStyles.nunito(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
-                                      color: AppTheme.sunnyYellow,
+                                      color: AppTheme.darkNavy,
                                       letterSpacing: 1.5,
                                     ),
                                   ),
@@ -127,7 +137,7 @@ class _PlansScreenState extends State<PlansScreen> {
                                   style: AppStyles.baloo2(
                                     fontSize: 28,
                                     fontWeight: FontWeight.w700,
-                                    color: AppTheme.white,
+                                    color: AppTheme.darkNavy,
                                     height: 1.1,
                                   ),
                                 ),
@@ -137,7 +147,7 @@ class _PlansScreenState extends State<PlansScreen> {
                                   style: AppStyles.nunito(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.white.withValues(alpha: 0.7),
+                                    color: AppTheme.charcoal,
                                   ),
                                 ),
                               ],
@@ -154,7 +164,6 @@ class _PlansScreenState extends State<PlansScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // ── Trial offer banner ────────────────────────────────
-                          _buildTrialBanner(),
                           if (state.currentSubscription != null)
                             _buildCurrentSubscription(state.currentSubscription!),
                           ...state.plans.map((plan) => _buildPlanCard(plan, state.currentSubscription)),
@@ -182,77 +191,6 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   /// $0.99 premium trial banner for new subscribers.
-  Widget _buildTrialBanner() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.deepNavy,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.gold.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [AppTheme.gold, Color(0xFFFFC93D)],
-              ),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.local_offer_rounded,
-                size: 26,
-                color: AppTheme.deepNavy,
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'New here? Try Premium free for 7 days',
-                  style: AppStyles.baloo2(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.white,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Get full access to all audiobooks, e-books and stories.',
-                  style: AppStyles.nunito(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.white.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '\$0.99',
-            style: AppStyles.baloo2(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.gold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildCurrentSubscription(SubscriptionModel sub) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -283,7 +221,7 @@ class _PlansScreenState extends State<PlansScreen> {
                   ),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(Icons.workspace_premium_rounded, color: AppTheme.white, size: 28),
+                child: const AppIcon(AppIcons.workspace_premium_rounded, color: AppTheme.white, size: 28),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -314,14 +252,16 @@ class _PlansScreenState extends State<PlansScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Icon(Icons.access_time_rounded, size: 16, color: AppTheme.charcoal),
+              AppIcon(AppIcons.access_time_rounded, size: 16, color: AppTheme.charcoal),
               const SizedBox(width: 6),
-              Text(
-                '${sub.daysRemaining} days remaining',
-                style: AppStyles.nunito(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.charcoal,
+              Expanded(
+                child: Text(
+                  '${sub.daysRemaining} days remaining · expires ${DateFormat('d MMM yyyy').format(sub.endDate.toLocal())}',
+                  style: AppStyles.nunito(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.charcoal,
+                  ),
                 ),
               ),
             ],
@@ -330,7 +270,7 @@ class _PlansScreenState extends State<PlansScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
-              value: sub.daysRemaining / 30.0,
+              value: (sub.daysRemaining / (sub.plan.durationMonths * 30)).clamp(0.0, 1.0),
               backgroundColor: AppTheme.softGrey,
               valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.sunnyYellow),
               minHeight: 8,
@@ -362,7 +302,7 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   void _showCancelDialog() {
-    showDialog(
+    showBariisaaDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -443,8 +383,7 @@ class _PlansScreenState extends State<PlansScreen> {
                             : const LinearGradient(colors: [AppTheme.skyBlue, AppTheme.skyBlueLight]),
                         borderRadius: BorderRadius.circular(18),
                       ),
-                      child: Icon(
-                        isPopular ? Icons.diamond_rounded : Icons.star_rounded,
+                      child: AppIcon(isPopular ? AppIcons.diamond_rounded : AppIcons.star_rounded,
                         color: AppTheme.white,
                         size: 28,
                       ),
@@ -464,7 +403,11 @@ class _PlansScreenState extends State<PlansScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${plan.durationMonths} month${plan.durationMonths > 1 ? 's' : ''}',
+                            plan.durationMonths == 1
+                                ? 'Monthly plan'
+                                : plan.durationMonths == 12
+                                    ? 'Annual plan'
+                                    : '${plan.durationMonths}-month plan',
                             style: AppStyles.nunito(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -478,20 +421,20 @@ class _PlansScreenState extends State<PlansScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          plan.currency,
-                          style: AppStyles.nunito(
-                            fontSize: 13,
+                          formatMoney(plan.price, plan.currency),
+                          style: AppStyles.baloo2(
+                            fontSize: 26,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.charcoal,
+                            color: AppTheme.darkNavy,
+                            height: 1.1,
                           ),
                         ),
                         Text(
-                          plan.price.toStringAsFixed(0),
-                          style: AppStyles.baloo2(
-                            fontSize: 32,
+                          planPriceSuffix(plan.durationMonths),
+                          style: AppStyles.nunito(
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.darkNavy,
-                            height: 1,
+                            color: AppTheme.charcoal,
                           ),
                         ),
                       ],
@@ -512,8 +455,7 @@ class _PlansScreenState extends State<PlansScreen> {
                           color: f['included'] ? AppTheme.mintGreen.withValues(alpha: 0.15) : AppTheme.playfulRed.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(7),
                         ),
-                        child: Icon(
-                          f['included'] ? Icons.check_rounded : Icons.close_rounded,
+                        child: AppIcon(f['included'] ? AppIcons.check_rounded : AppIcons.close_rounded,
                           size: 14,
                           color: f['included'] ? AppTheme.mintGreen : AppTheme.playfulRed.withValues(alpha: 0.5),
                         ),
@@ -546,7 +488,7 @@ class _PlansScreenState extends State<PlansScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.check_circle_rounded, color: AppTheme.mintGreen, size: 20),
+                              const AppIcon(AppIcons.check_circle_rounded, color: AppTheme.mintGreen, size: 20),
                               const SizedBox(width: 8),
                               Text(
                                 'Current Plan',
@@ -611,7 +553,9 @@ class _PlansScreenState extends State<PlansScreen> {
     return features;
   }
 
-  void _showSubscribeSheet(SubscriptionPlanModel plan) {
+  Future<void> _showSubscribeSheet(SubscriptionPlanModel plan) async {
+    final verified = await ParentalGate.verify(context, title: 'Parent Verification');
+    if (!verified || !mounted) return;
     context.push(AppRoutes.payment, extra: plan);
   }
 
@@ -641,7 +585,7 @@ class _PlansScreenState extends State<PlansScreen> {
                   color: AppTheme.mintGreen.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.shield_rounded, size: 20, color: AppTheme.mintGreen),
+                child: const AppIcon(AppIcons.shield_rounded, size: 20, color: AppTheme.mintGreen),
               ),
               const SizedBox(width: 12),
               Text(

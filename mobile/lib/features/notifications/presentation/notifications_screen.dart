@@ -1,8 +1,7 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../presentation/notifications_cubit.dart';
@@ -40,16 +39,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: BariisaaAppBar(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
         title: 'Notifications',
         showMenu: false,
         actions: [
           KidsIconButton(
             tooltip: 'Mark all read',
             onTap: () => context.read<NotificationsCubit>().markAllAsRead(),
-            child: const Icon(
-              Icons.done_all,
+            child: const AppIcon(AppIcons.done_all,
               size: 24,
               color: AppTheme.darkNavy,
             ),

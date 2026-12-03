@@ -59,8 +59,9 @@ class BooksRepository {
     if (await _storage.isDevMode()) return [];
     try {
       final params = <String, dynamic>{'page': page, 'limit': limit};
-      if (categoryId != null && categoryId.isNotEmpty)
+      if (categoryId != null && categoryId.isNotEmpty) {
         params['category'] = categoryId;
+      }
       final response = await _apiClient.get('/books', queryParameters: params);
       final data = response.data['data'];
       if (data is List) return await compute(_decodeBooks, data);
@@ -76,10 +77,11 @@ class BooksRepository {
     try {
       final response = await _apiClient.get('/categories');
       final data = response.data['data'];
-      if (data is List)
+      if (data is List) {
         return data
             .map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
             .toList();
+      }
       return [];
     } catch (e) {
       rethrow;
@@ -95,10 +97,11 @@ class BooksRepository {
         queryParameters: {'page': page, 'limit': limit},
       );
       final data = response.data['data'];
-      if (data is List)
+      if (data is List) {
         return data
             .map((e) => AuthorModel.fromJson(e as Map<String, dynamic>))
             .toList();
+      }
       return [];
     } catch (e) {
       rethrow;

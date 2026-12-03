@@ -19,14 +19,17 @@ router.post(
   paymentController.handleStripeWebhook
 );
 
-router.post('/webhooks/chapa', paymentController.handleChapaWebhook);
-router.post('/webhooks/telebirr', paymentController.handleTelebirrCallback);
+// ChechePay: signed webhook + browser return page (neither activates anything
+// by itself; activation requires server-to-server verification).
+router.post('/webhooks/chechepay', paymentController.handleChechepayWebhook);
+router.get('/chechepay/return', paymentController.chechepayReturn);
 
 router.get('/admin/all', authenticate, authorize('payments:read'), paymentController.getAllPayments);
 router.post('/admin/refund', authenticate, authorize('payments:update'), paymentController.refundPaymentHandler);
 router.post('/admin/manual/approve', authenticate, authorize('payments:update'), paymentController.approveManualPaymentHandler);
 router.post('/admin/manual/reject', authenticate, authorize('payments:update'), paymentController.rejectManualPaymentHandler);
 router.get('/', authenticate, paymentController.getPaymentHistory);
+router.get('/:id/status', authenticate, paymentController.getPaymentStatus);
 router.get('/:id', authenticate, paymentController.getPaymentById);
 
 export default router;

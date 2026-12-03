@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 
 /// YouTube-style overlay player for an already-initialised
 /// [VideoPlayerController].
@@ -29,11 +30,15 @@ class YoutubeStylePlayer extends StatefulWidget {
     required this.controller,
     this.radius = const BorderRadius.all(Radius.circular(16)),
     this.autoHideDelay = const Duration(seconds: 3),
+    this.onDownload,
+    this.isDownloaded = false,
   });
 
   final VideoPlayerController controller;
   final BorderRadius radius;
   final Duration autoHideDelay;
+  final VoidCallback? onDownload;
+  final bool isDownloaded;
 
   @override
   State<YoutubeStylePlayer> createState() => _YoutubeStylePlayerState();
@@ -435,7 +440,7 @@ class _YoutubeStylePlayerState extends State<YoutubeStylePlayer>
       valueListenable: _isPlaying,
       builder: (context, isPlaying, _) {
         final glyph = _ended
-            ? const Icon(Icons.replay_rounded, color: Colors.white, size: 44)
+            ? const KidIcon(KidIcons.replay_rounded, color: Colors.white, size: 44)
             : AnimatedIcon(
                 progress: _iconAnim!,
                 icon: AnimatedIcons.play_pause,
@@ -477,9 +482,22 @@ class _YoutubeStylePlayerState extends State<YoutubeStylePlayer>
           else
             IconButton(
               onPressed: () => _setFullscreen(false),
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+              icon: const KidIcon(KidIcons.arrow_back_rounded, color: Colors.white),
             ),
           const Spacer(),
+          if (widget.onDownload != null)
+            IconButton(
+              onPressed: widget.onDownload,
+              icon: KidIcon(widget.isDownloaded
+                    ? KidIcons.download_done_rounded
+                    : KidIcons.download_rounded,
+                color: widget.isDownloaded
+                    ? const Color(0xFF4CAF50)
+                    : Colors.white,
+                size: 22,
+              ),
+              tooltip: widget.isDownloaded ? 'Downloaded' : 'Download Video',
+            ),
           _speedMenu(),
         ],
       ),
@@ -489,7 +507,7 @@ class _YoutubeStylePlayerState extends State<YoutubeStylePlayer>
   Widget _speedMenu() {
     return PopupMenuButton<double>(
       tooltip: 'Playback speed',
-      icon: const Icon(Icons.speed_rounded, color: Colors.white, size: 22),
+      icon: const KidIcon(KidIcons.speed_rounded, color: Colors.white, size: 22),
       color: const Color(0xFF212121),
       onSelected: (s) {
         _c.setPlaybackSpeed(s);
@@ -543,10 +561,9 @@ class _YoutubeStylePlayerState extends State<YoutubeStylePlayer>
               const Spacer(),
               IconButton(
                 onPressed: () => _setFullscreen(!_fullscreen),
-                icon: Icon(
-                  _fullscreen
-                      ? Icons.fullscreen_exit_rounded
-                      : Icons.fullscreen_rounded,
+                icon: KidIcon(_fullscreen
+                      ? KidIcons.fullscreen_exit_rounded
+                      : KidIcons.fullscreen_rounded,
                   color: Colors.white,
                   size: 26,
                 ),
@@ -720,10 +737,9 @@ class _YoutubeStylePlayerState extends State<YoutubeStylePlayer>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    _seekForward
-                        ? Icons.forward_10_rounded
-                        : Icons.replay_10_rounded,
+                  KidIcon(_seekForward
+                        ? KidIcons.forward_10_rounded
+                        : KidIcons.replay_10_rounded,
                     color: Colors.white,
                     size: 28,
                   ),

@@ -1,16 +1,23 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:naik_mobile/shared/styles.dart';
+import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/money.dart';
 import '../../../shared/models/models.dart';
+import '../../../shared/widgets/shared_widgets.dart';
 import '../domain/subscription_state.dart';
 import 'subscription_cubit.dart';
+import '../../auth/domain/auth_state.dart';
+import '../../auth/presentation/auth_cubit.dart';
 
 /// Dedicated payment screen with 3 methods:
-///  1. Manual  — bank transfer / mobile money (user submits reference, admin approves)
-///  2. Sheet   — Telebirr / Chapa mobile-money checkout sheet
-///  3. Stripe  — Stripe Checkout (card)
+///  1. Manual    - bank transfer / mobile money (user submits a reference, admin approves)
+///  2. Stripe    - international card checkout via Stripe
+///  3. ChechePay - hosted ETB checkout (wallets and bank cards)
 class PaymentScreen extends StatefulWidget {
   final SubscriptionPlanModel plan;
 
@@ -21,9 +28,8 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  int _methodIndex = 0; // 0=Manual, 1=Sheet, 2=Stripe
+  int _methodIndex = 2; // 0=Manual payment, 1=Stripe, 2=ChechePay (default)
   String _manualChannel = 'BANK'; // BANK | MOBILE_MONEY
-  String _sheetProvider = 'TELEBIRR'; // TELEBIRR | CHAPA
   final _referenceController = TextEditingController();
   final _accountNameController = TextEditingController();
   final _couponController = TextEditingController();
@@ -45,17 +51,39 @@ class _PaymentScreenState extends State<PaymentScreen> {
       builder: (context, state) {
         final isLoading = state is SubscriptionLoading;
         return Scaffold(
-          backgroundColor: AppTheme.offWhite,
-          appBar: AppBar(
-            title: const Text('Payment'),
-            backgroundColor: AppTheme.deepNavy,
-            foregroundColor: AppTheme.white,
+          backgroundColor: Colors.transparent,
+          appBar: const BariisaaAppBar(
+            title: 'Payment',
+            showMenu: false,
+            showProfile: false,
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.skyBlue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.skyBlue.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Text('🔒', style: TextStyle(fontSize: 22)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Grown-ups only — please complete this step together.',
+                          style: AppStyles.nunito(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.darkNavy),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 _PlanSummaryCard(plan: plan),
                 const SizedBox(height: 20),
                 Text('Choose Payment Method', style: AppStyles.baloo2(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.darkNavy)),
@@ -63,8 +91,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 _MethodSelector(selected: _methodIndex, onTap: (i) => setState(() => _methodIndex = i)),
                 const SizedBox(height: 16),
                 if (_methodIndex == 0) _buildManualSection(),
-                if (_methodIndex == 1) _buildSheetSection(),
-                if (_methodIndex == 2) _buildStripeSection(),
+                if (_methodIndex == 1) _buildStripeSection(),
+                if (_methodIndex == 2) _buildChechePaySection(),
                 const SizedBox(height: 16),
                 _buildCouponField(),
                 const SizedBox(height: 24),
@@ -83,7 +111,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     child: isLoading
                         ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.darkNavy))
                         : Text(
-                            'Pay ${plan.currency} ${plan.price.toStringAsFixed(0)}',
+                            'Pay ${formatMoney(plan.price, plan.currency)}',
                             style: AppStyles.nunito(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.darkNavy),
                           ),
                   ),
@@ -108,6 +136,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'Manual payment',
+          style: AppStyles.baloo2(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.darkNavy),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Transfer the amount using the details below, then submit your transaction reference. An admin verifies it before activating your plan.',
+          style: AppStyles.nunito(fontSize: 13, color: AppTheme.charcoal, height: 1.4),
+        ),
+        const SizedBox(height: 14),
         Text('Send payment to:', style: AppStyles.nunito(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.darkNavy)),
         const SizedBox(height: 10),
         // Channel dropdown
@@ -150,7 +188,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _infoRow('Provider', 'Telebirr'),
+                    _infoRow('Provider', 'Mobile Money'),
                     _infoRow('Number', '0911000000'),
                     _infoRow('Name', 'Bariisaa TV PLC'),
                   ],
@@ -195,58 +233,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
-  // ── Sheet section (Telebirr / Chapa) ────────────────────────────
-  Widget _buildSheetSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Mobile money provider', style: AppStyles.nunito(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.darkNavy)),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _ProviderChip(
-              'Telebirr',
-              Icons.phone_android_rounded,
-              'TELEBIRR',
-              selected: _sheetProvider == 'TELEBIRR',
-              onTap: () => setState(() => _sheetProvider = 'TELEBIRR'),
-            ),
-            const SizedBox(width: 10),
-            _ProviderChip(
-              'Chapa',
-              Icons.account_balance_wallet_rounded,
-              'CHAPA',
-              selected: _sheetProvider == 'CHAPA',
-              onTap: () => setState(() => _sheetProvider = 'CHAPA'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppTheme.skyBlue.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTheme.skyBlue.withValues(alpha: 0.3)),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.info_outline_rounded, size: 20, color: AppTheme.skyBlue),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'You will be redirected to the $_sheetProvider checkout page to complete payment.',
-                  style: AppStyles.nunito(fontSize: 13, color: AppTheme.darkNavy),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   // ── Stripe section ──────────────────────────────────────────────
   Widget _buildStripeSection() {
     return Container(
@@ -254,33 +240,143 @@ class _PaymentScreenState extends State<PaymentScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.softGrey),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.skyBlue.withValues(alpha: 0.4), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.darkNavy.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.credit_card_rounded, size: 36, color: AppTheme.skyBlue),
-          const SizedBox(height: 10),
-          Text('Pay with Card via Stripe', style: AppStyles.baloo2(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.darkNavy)),
-          const SizedBox(height: 6),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppTheme.skyBlue.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const AppIcon(AppIcons.lock_rounded, color: AppTheme.skyBlue, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pay with Stripe',
+                      style: AppStyles.baloo2(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.darkNavy,
+                      ),
+                    ),
+                    Text(
+                      'Debit or credit card checkout',
+                      style: AppStyles.nunito(fontSize: 12, color: AppTheme.charcoal),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Text(
-            'You will be redirected to Stripe\'s secure checkout to enter your card details.',
-            textAlign: TextAlign.center,
-            style: AppStyles.nunito(fontSize: 13, color: AppTheme.charcoal),
+            'You will be redirected to Stripe to complete your card payment securely.',
+            style: AppStyles.nunito(fontSize: 13, color: AppTheme.charcoal, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+  // ── Coupon field ────────────────────────────────────────────────
+  Widget _buildChechePaySection() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppTheme.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.gold.withValues(alpha: 0.5), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppTheme.gold.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const AppIcon(AppIcons.account_balance_wallet_rounded, color: AppTheme.gold, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pay with ChechePay',
+                      style: AppStyles.baloo2(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.darkNavy,
+                      ),
+                    ),
+                    Text(
+                      'Mobile wallets and bank cards',
+                      style: AppStyles.nunito(fontSize: 12, color: AppTheme.charcoal),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'You will open a secure ChechePay page to finish the payment in ETB. '
+            'Your plan starts automatically as soon as the payment is confirmed.',
+            style: AppStyles.nunito(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.charcoal,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const AppIcon(AppIcons.shield_rounded, size: 16, color: AppTheme.mintGreen),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Card and wallet details are entered on ChechePay, never in this app.',
+                  style: AppStyles.nunito(fontSize: 12, color: AppTheme.charcoal),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // ── Coupon field ────────────────────────────────────────────────
   Widget _buildCouponField() {
     return TextFormField(
       controller: _couponController,
       decoration: InputDecoration(
-        labelText: 'Coupon code (optional)',
+        labelText: 'Promo code (optional)',
         labelStyle: AppStyles.nunito(fontSize: 13, color: AppTheme.charcoal),
-        prefixIcon: const Icon(Icons.local_offer_rounded, color: AppTheme.sunnyYellow, size: 20),
+        prefixIcon: const AppIcon(AppIcons.local_offer_rounded, color: AppTheme.sunnyYellow, size: 20),
         filled: true,
         fillColor: AppTheme.white,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppTheme.softGrey)),
@@ -292,7 +388,26 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   // ── Pay action ──────────────────────────────────────────────────
-  void _pay(SubscriptionPlanModel plan) {
+  Future<void> _pay(SubscriptionPlanModel plan) async {
+    final authCubit = context.read<AuthCubit>();
+    final authState = authCubit.state;
+    if (authState is AuthGuest ||
+        authState is AuthSessionExpired ||
+        authState is AuthInitial ||
+        authCubit.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please sign in first to subscribe to a plan.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      context.push(AppRoutes.login);
+      return;
+    }
+
+    final verified = await ParentalGate.verify(context, title: 'Parent Verification');
+    if (!verified || !mounted) return;
+
     final cubit = context.read<SubscriptionCubit>();
     final coupon = _couponController.text.trim();
 
@@ -302,10 +417,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         gateway = 'MANUAL';
         break;
       case 1:
-        gateway = _sheetProvider;
+        gateway = 'STRIPE';
+        break;
+      case 2:
+        gateway = 'CHECHEPAY';
         break;
       default:
-        gateway = 'STRIPE';
+        gateway = 'MANUAL';
     }
 
     cubit.createSubscription(
@@ -325,12 +443,45 @@ class _PaymentScreenState extends State<PaymentScreen> {
   // ── State listener ──────────────────────────────────────────────
   void _onStateChanged(BuildContext context, SubscriptionState state) {
     if (state is PaymentInitiated) {
-      if (state.needsWebRedirect) {
+      if (state.gateway == 'CHECHEPAY') {
+        final info = state.checkoutInfo ?? const <String, dynamic>{};
+        // Open the pending screen first so the app is polling when the user
+        // returns from the hosted checkout, then hand off to the browser.
+        context.push(
+          AppRoutes.paymentPending,
+          extra: {
+            'paymentId': state.paymentId,
+            'txRef': info['txRef'],
+            'amount': state.amount,
+            'currency': state.currency,
+            'expiresAt': info['expiresAt'],
+          },
+        );
+        if (state.paymentUrl != null && state.paymentUrl!.isNotEmpty) {
+          // In-app hosted checkout: no system browser required.
+          context.push(AppRoutes.checkout, extra: state.paymentUrl);
+        }
+      } else if (state.needsWebRedirect) {
         _launchUrl(state.paymentUrl!);
       } else if (state.isManual) {
         _showManualSubmittedDialog();
       }
     } else if (state is SubscriptionError) {
+      final msg = state.message.toLowerCase();
+      if (msg.contains('expired') ||
+          msg.contains('token') ||
+          msg.contains('unauthorized') ||
+          msg.contains('sign in')) {
+        context.read<AuthCubit>().handleSessionExpired();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your session has expired. Please sign in again.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        context.push(AppRoutes.login);
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(state.message), backgroundColor: Colors.red),
       );
@@ -353,7 +504,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_rounded, size: 56, color: AppTheme.mintGreen),
+            AppIcon(AppIcons.check_circle_rounded, size: 56, color: AppTheme.mintGreen),
             const SizedBox(height: 12),
             Text(
               'We received your payment reference. An admin will verify it shortly and activate your subscription.',
@@ -412,7 +563,7 @@ class _PlanSummaryCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppTheme.gold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(14)),
-            child: Icon(Icons.workspace_premium_rounded, size: 32, color: AppTheme.gold),
+            child: AppIcon(AppIcons.workspace_premium_rounded, size: 32, color: AppTheme.gold),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -429,7 +580,7 @@ class _PlanSummaryCard extends StatelessWidget {
             ),
           ),
           Text(
-            '${plan.currency} ${plan.price.toStringAsFixed(0)}',
+            formatMoney(plan.price, plan.currency),
             style: AppStyles.baloo2(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.gold),
           ),
         ],
@@ -438,7 +589,7 @@ class _PlanSummaryCard extends StatelessWidget {
   }
 }
 
-// ── Method selector (Manual / Sheet / Stripe) ─────────────────────
+// ── Method selector (Manual / Stripe / ChechePay) ─────────────────
 class _MethodSelector extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onTap;
@@ -448,11 +599,11 @@ class _MethodSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _tab(0, 'Manual', Icons.account_balance_rounded),
-        const SizedBox(width: 8),
-        _tab(1, 'Sheet', Icons.phone_android_rounded),
-        const SizedBox(width: 8),
-        _tab(2, 'Stripe', Icons.credit_card_rounded),
+        _tab(0, 'Manual', AppIcons.receipt_long_rounded),
+        const SizedBox(width: 6),
+        _tab(1, 'Stripe', AppIcons.lock_rounded),
+        const SizedBox(width: 6),
+        _tab(2, 'ChechePay', AppIcons.account_balance_wallet_rounded),
       ],
     );
   }
@@ -474,59 +625,17 @@ class _MethodSelector extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Icon(icon, size: 22, color: isSelected ? AppTheme.skyBlue : AppTheme.charcoal),
+              AppIcon(icon, size: 20, color: isSelected ? AppTheme.skyBlue : AppTheme.charcoal),
               const SizedBox(height: 4),
-              Text(
-                label,
-                style: AppStyles.nunito(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected ? AppTheme.skyBlue : AppTheme.charcoal,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Provider chip (Telebirr / Chapa) ──────────────────────────────
-class _ProviderChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final String value;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ProviderChip(this.label, this.icon, this.value, {required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: selected ? AppTheme.gold.withValues(alpha: 0.12) : AppTheme.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? AppTheme.gold : AppTheme.softGrey,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, size: 22, color: selected ? AppTheme.gold : AppTheme.charcoal),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: AppStyles.nunito(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? AppTheme.gold : AppTheme.charcoal,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: AppStyles.nunito(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? AppTheme.skyBlue : AppTheme.charcoal,
+                  ),
                 ),
               ),
             ],

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../../shared/models/models.dart';
@@ -26,8 +24,8 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: BariisaaAppBar(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
         title: 'Payment History',
       ),
       body: BlocBuilder<SubscriptionCubit, SubscriptionState>(
@@ -104,7 +102,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                       style: AppStyles.nunito(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.creamText,
+                        color: AppTheme.darkNavy,
                       ),
                     ),
                     const Spacer(),
@@ -135,7 +133,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                   style: AppStyles.nunito(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.creamText,
+                    color: AppTheme.darkNavy,
                   ),
                 ),
               ],
@@ -153,7 +151,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
               style: AppStyles.nunito(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.creamText,
+                color: AppTheme.darkNavy,
               ),
             ),
           ),
@@ -192,7 +190,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     switch (status) {
       case 'completed':
       case 'success':
-        return AppTheme.freshGreen;
+        return AppTheme.mintGreen;
       case 'failed':
         return AppTheme.playfulRed;
       case 'pending':

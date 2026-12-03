@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/calm_widgets.dart';
 import '../../../shared/widgets/shared_widgets.dart';
-import '../../../shared/widgets/app_background.dart';
 import '../presentation/my_captain_cubit.dart';
 import '../domain/my_captain_state.dart';
 
@@ -26,14 +24,15 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: BariisaaAppBar(
+        calm: true,
         title: 'My Captain',
       ),
       body: BlocBuilder<MyCaptainCubit, MyCaptainState>(
           builder: (context, state) {
             if (state is MyCaptainLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return const LoadingMascot(message: 'Loading your captain...');
             }
             if (state is MyCaptainError) {
               return FunErrorState(
@@ -52,7 +51,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
               }
               return _buildContent(state);
             }
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingMascot(message: 'Loading...');
           },
       ),
       bottomNavigationBar: const MainBottomNav(currentIndex: -1),
@@ -78,7 +77,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
             _buildStatsRow(state.profile),
             const SizedBox(height: 24),
             if (state.achievements.isNotEmpty) ...[
-              const BadgedSectionHeader(emoji: '✨', title: 'New Achievements'),
+              const CalmSectionHeader(title: 'New Achievements'),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -95,7 +94,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
               const SizedBox(height: 24),
             ],
             if (state.leaderboard.isNotEmpty) ...[
-              const BadgedSectionHeader(emoji: '🔥', title: 'Top Players'),
+              const CalmSectionHeader(title: 'Top Players'),
               ...state.leaderboard.map((entry) {
                 final name = entry['playerName'] as String? ?? 'Player';
                 final score = entry['score'] ?? 0;
@@ -118,7 +117,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
                             style: AppStyles.nunito(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.creamText,
+                              color: AppTheme.darkNavy,
                             ),
                           ),
                         ),
@@ -174,7 +173,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
                   style: AppStyles.nunito(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.softWhite,
+                    color: AppTheme.white,
                   ),
                 ),
               ],
@@ -217,7 +216,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
                 style: AppStyles.nunito(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.softWhite,
+                  color: AppTheme.white,
                 ),
               ),
             ],
@@ -236,10 +235,10 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
     return Container(
       decoration: isHidden
           ? BoxDecoration(
-              color: AppTheme.cardPurple.withValues(alpha: 0.2),
+              color: AppTheme.offWhite.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: AppTheme.lightPurple.withValues(alpha: 0.2),
+                color: AppTheme.softPurple.withValues(alpha: 0.2),
               ),
             )
           : AppTheme.gridCardDecoration(AppTheme.sunnyYellow),
@@ -250,7 +249,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
             isHidden ? '🔒' : emoji,
             style: TextStyle(
               fontSize: 28,
-              color: isHidden ? AppTheme.lightPurple : null,
+              color: isHidden ? AppTheme.softPurple : null,
             ),
           ),
           const SizedBox(height: 6),
@@ -260,7 +259,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
               style: AppStyles.nunito(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: isHidden ? AppTheme.softWhite : AppTheme.creamText,
+                color: isHidden ? AppTheme.white : AppTheme.darkNavy,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -271,7 +270,7 @@ class _MyCaptainScreenState extends State<MyCaptainScreen> {
               style: AppStyles.nunito(
                 fontSize: 9,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.softWhite,
+                color: AppTheme.white,
               ),
             ),
         ],

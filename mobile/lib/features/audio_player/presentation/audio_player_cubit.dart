@@ -1,15 +1,21 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
 import '../domain/audio_player_state.dart';
 import '../data/audio_player_repository.dart';
+import '../data/audio_handler.dart';
 import '../../../shared/models/models.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/di/injection.dart';
+import '../../offline/data/offline_repository.dart';
+import '../../music/presentation/music_player_cubit.dart';
 
 class AudioPlayerCubit extends Cubit<AudioPlayerState> {
   final AudioPlayerRepository _repository;
-  final AudioPlayer _player = AudioPlayer();
+  final BariisaaTvAudioHandler _handler;
   Timer? _sleepTimer;
   Timer? _progressTimer;
   StreamSubscription? _positionSub;
@@ -17,7 +23,11 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
   StreamSubscription? _playerStateSub;
   bool _closed = false;
 
-  AudioPlayerCubit(this._repository) : super(AudioPlayerInitial()) {
+  /// The single shared player owned by [BariisaaTvAudioHandler].
+  AudioPlayer get _player => _handler.player;
+
+  AudioPlayerCubit(this._repository, this._handler)
+      : super(AudioPlayerInitial()) {
     _positionSub = _player.positionStream.listen((position) {
       if (_closed) return;
       if (state is AudioPlayerLoaded) {
@@ -48,6 +58,14 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
 
   Future<void> loadBook(BookModel book) async {
     if (isClosed) return;
+    // Stop any active music first so the two cubits never fight over the one
+    // shared AudioPlayer (previously music kept its state/UI alive under the
+    // audiobook).
+    try {
+      if (getIt.isRegistered<MusicPlayerCubit>()) {
+        getIt<MusicPlayerCubit>().stopPlayback();
+      }
+    } catch (_) {}
     emit(AudioPlayerLoading());
     try {
       final audioUrl = book.audioFile?.fileUrl;
@@ -56,11 +74,17 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
         emit(const AudioPlayerError('No audio file available'));
         return;
       }
-      await _player.setAudioSource(
-        AudioSource.uri(
-          Uri.parse(AppConstants.resolveMediaUrl(audioUrl) ?? audioUrl),
-        ),
-      );
+      final offlinePath =
+          await getIt<OfflineRepository>().getLocalFilePath(book.id, 'audio');
+      if (offlinePath != null && File(offlinePath).existsSync()) {
+        await _player.setAudioSource(AudioSource.file(offlinePath));
+      } else {
+        await _player.setAudioSource(
+          AudioSource.uri(
+            Uri.parse(AppConstants.resolveMediaUrl(audioUrl) ?? audioUrl),
+          ),
+        );
+      }
       if (isClosed) return;
       // Bookmarks are non-fatal — an offline/guest user can still listen.
       List<BookmarkModel> bookmarks = [];
@@ -71,10 +95,11 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
       }
       if (isClosed) return;
       emit(AudioPlayerLoaded(book: book, bookmarks: bookmarks));
+      _handler.setBookMediaItem(book);
       _startProgressSync(book.id);
     } catch (e) {
       if (isClosed) return;
-      emit(AudioPlayerError('Failed to load audio: $e'));
+      emit(AudioPlayerError(mapApiError(e).message));
     }
   }
 
@@ -226,13 +251,23 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
     });
   }
 
+  void stopPlayback() {
+    _progressTimer?.cancel();
+    _sleepTimer?.cancel();
+    _player.stop();
+    if (!isClosed) {
+      emit(AudioPlayerInitial());
+    }
+  }
+
   @override
   Future<void> close() {
     _closed = true;
     _positionSub?.cancel();
     _durationSub?.cancel();
     _playerStateSub?.cancel();
-    _player.dispose();
+    // The AudioPlayer is owned by BariisaaTvAudioHandler and must stay alive
+    // for background playback — do NOT dispose it here.
     _sleepTimer?.cancel();
     _progressTimer?.cancel();
     return super.close();

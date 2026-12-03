@@ -1,10 +1,10 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import 'package:naik_mobile/shared/animations/kids_motion.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/calm_widgets.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../presentation/habits_cubit.dart';
 import '../domain/habits_state.dart';
@@ -37,8 +37,9 @@ class _HabitsScreenState extends State<HabitsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: BariisaaAppBar(
+        calm: true,
         title: 'Habits',
       ),
       body: ThemedScreenScaffold(
@@ -48,7 +49,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             BlocBuilder<HabitsCubit, HabitsState>(
               builder: (context, state) {
                 if (state is HabitsLoading)
-                  return const Center(child: CircularProgressIndicator());
+                  return const LoadingMascot(message: 'Loading habits...');
                 if (state is HabitsError)
                   return FunErrorState(
                     message: state.message,
@@ -64,19 +65,13 @@ class _HabitsScreenState extends State<HabitsScreen> {
                         if (state.myStats != null)
                           _buildStats(context, state.myStats!),
                         const SizedBox(height: 16),
-                        const BadgedSectionHeader(
-                          emoji: '🔥',
-                          title: 'Top Habits',
-                        ),
+                        const CalmSectionHeader(title: 'Top Habits'),
                         ...state.habits
                             .take(3)
                             .map((h) => _buildHabitTile(context, h)),
                         if (state.habits.length > 3) ...[
                           const SizedBox(height: 16),
-                          const BadgedSectionHeader(
-                            emoji: '✨',
-                            title: 'New Habits',
-                          ),
+                          const CalmSectionHeader(title: 'New Habits'),
                           ...state.habits
                               .skip(3)
                               .map((h) => _buildHabitTile(context, h)),
@@ -99,7 +94,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 4),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 
@@ -210,7 +205,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: AppTheme.funButtonDecoration(AppTheme.mintGreen),
-              child: const Icon(Icons.check, color: AppTheme.white, size: 20),
+              child: const AppIcon(AppIcons.check, color: AppTheme.white, size: 20),
             ),
           ),
         ],

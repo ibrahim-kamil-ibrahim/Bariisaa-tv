@@ -38,6 +38,15 @@ export async function updateAvatar(req: AuthRequest, res: Response, next: NextFu
   }
 }
 
+export async function selectAvatar(req: AuthRequest, res: Response, next: NextFunction) {
+  try {
+    const data = await userService.selectAvatar(req.userId!, req.body.avatar);
+    successResponse(res, data, 'Avatar updated');
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getDevices(req: AuthRequest, res: Response, next: NextFunction) {
   try {
     const data = await userService.getDevices(req.userId!);

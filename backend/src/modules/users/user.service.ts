@@ -20,6 +20,7 @@ export async function getProfile(userId: string) {
       phoneVerified: true,
       status: true,
       preferredLanguage: true,
+      profileData: true,
       createdAt: true,
       updatedAt: true,
       subscriptions: {
@@ -51,8 +52,15 @@ export async function updateProfile(userId: string, data: { name?: string; prefe
     data,
     select: {
       id: true,
+      email: true,
+      phone: true,
       name: true,
+      avatarUrl: true,
+      emailVerified: true,
+      phoneVerified: true,
+      status: true,
       preferredLanguage: true,
+      profileData: true,
       updatedAt: true,
     },
   });
@@ -75,6 +83,38 @@ export async function updateAvatar(
   });
 
   return user;
+}
+
+/**
+ * Sets the avatar from the same catalog used in signup step 4.
+ *
+ * `avatar` is either an active catalog image URL/path or an emoji. Arbitrary
+ * URLs are rejected so users cannot point their avatar at external content.
+ */
+export async function selectAvatar(userId: string, avatar: string) {
+  const value = avatar.trim();
+  if (!value) throw new AppError('Avatar is required', 400);
+
+  const inCatalog = await prisma.avatar.findFirst({
+    where: {
+      isActive: true,
+      OR: [{ emoji: value }, { imageUrl: value }],
+    },
+    select: { id: true },
+  });
+
+  const isEmojiFallback =
+    value.length <= 16 && !value.includes('/') && !value.includes(':');
+
+  if (!inCatalog && !isEmojiFallback) {
+    throw new AppError('Unknown avatar. Choose one from the list.', 400);
+  }
+
+  return prisma.user.update({
+    where: { id: userId },
+    data: { avatarUrl: value },
+    select: { id: true, avatarUrl: true },
+  });
 }
 
 export async function getDevices(userId: string) {

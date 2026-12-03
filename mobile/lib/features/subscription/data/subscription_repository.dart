@@ -56,6 +56,15 @@ class SubscriptionRepository {
     }
   }
 
+  /// Payment status for pending checkouts (ChechePay, etc.).
+  ///
+  /// The backend verifies the provider server-to-server before reporting a
+  /// final status, so this never trusts the client or a browser redirect.
+  Future<Map<String, dynamic>> getPaymentStatus(String paymentId) async {
+    final response = await _apiClient.get('/payments/$paymentId/status');
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
   Future<void> cancelSubscription() async {
     if (await getIt<SecureStorageService>().isDevMode()) return;
     if (!await getIt<SecureStorageService>().isLoggedIn()) return;

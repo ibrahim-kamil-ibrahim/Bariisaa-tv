@@ -80,6 +80,7 @@ export default function MediaManagerPage() {
     mutationFn: (formData: FormData) =>
       api.post('/media/files', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000,
         onUploadProgress: (e) => { if (e.total) setUploadProgress(Math.round((e.loaded * 100) / e.total)); },
       }),
     onSuccess: () => {

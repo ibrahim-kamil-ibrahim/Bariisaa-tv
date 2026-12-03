@@ -14,6 +14,25 @@ import logger from '../../utils/logger';
 
 const BCRYPT_ROUNDS = 12;
 
+/**
+ * Signup onboarding data (age, gender, avatar) arrives as `profileData`.
+ * Persist the JSON as-is and mirror the chosen avatar into `avatarUrl` so the
+ * existing profile / app-bar UIs (which only read `avatarUrl`) show it.
+ * The avatar value may be either an emoji (e.g. "🦁") or an image URL/path.
+ */
+function normalizeSignupProfile(profileData?: Record<string, any> | null) {
+  const data =
+    profileData && typeof profileData === 'object' && !Array.isArray(profileData)
+      ? { ...profileData }
+      : undefined;
+  const rawAvatar = data?.avatar;
+  const avatar =
+    typeof rawAvatar === 'string' && rawAvatar.trim().length > 0
+      ? rawAvatar.trim()
+      : null;
+  return { profileData: data, avatar };
+}
+
 // How long after rotation a refresh token may still be presented without
 // being treated as theft. Covers benign races: lost response, app killed
 // before persisting the new token, hot restart, double-submit.
@@ -88,11 +107,17 @@ export async function getUserRoleNames(userId: string): Promise<string[]> {
   }
 }
 
-export async function signupWithEmail(email: string, password: string, name: string) {
+export async function signupWithEmail(
+  email: string,
+  password: string,
+  name: string,
+  profileData?: Record<string, any>
+) {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) throw new AppError('Email already registered', 409);
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const profile = normalizeSignupProfile(profileData);
 
   const user = await prisma.user.create({
     data: {
@@ -100,8 +125,21 @@ export async function signupWithEmail(email: string, password: string, name: str
       passwordHash,
       name,
       emailVerified: false,
+      phoneVerified: false,
+      avatarUrl: profile.avatar,
+      profileData: profile.profileData,
     },
-    select: { id: true, email: true, name: true, createdAt: true },
+    select: {
+      id: true,
+      email: true,
+      phone: true,
+      name: true,
+      avatarUrl: true,
+      emailVerified: true,
+      phoneVerified: true,
+      profileData: true,
+      createdAt: true,
+    },
   });
 
   const token = crypto.randomBytes(32).toString('hex');
@@ -122,13 +160,15 @@ export async function signupWithEmail(email: string, password: string, name: str
 }
 
 export async function signupAsGuest(name: string, profileData?: Record<string, any>) {
+  const profile = normalizeSignupProfile(profileData);
   const user = await prisma.user.create({
     data: {
       name,
       authProvider: 'guest',
       emailVerified: false,
       phoneVerified: false,
-      profileData: profileData ?? {},
+      avatarUrl: profile.avatar,
+      profileData: profile.profileData ?? {},
     },
   });
 
@@ -141,13 +181,22 @@ export async function signupAsGuest(name: string, profileData?: Record<string, a
       email: user.email,
       phone: user.phone,
       avatarUrl: user.avatarUrl,
+      emailVerified: user.emailVerified,
+      phoneVerified: user.phoneVerified,
+      profileData: user.profileData,
     },
     ...tokens,
   };
 }
 
-export async function signupWithPhone(phone: string, password: string, name: string) {
+export async function signupWithPhone(
+  phone: string,
+  password: string,
+  name: string,
+  profileData?: Record<string, any>
+) {
   phone = normalizePhone(phone);
+  const profile = normalizeSignupProfile(profileData);
   let user = await prisma.user.findUnique({ where: { phone } });
 
   if (user) {
@@ -155,12 +204,24 @@ export async function signupWithPhone(phone: string, password: string, name: str
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     user = await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash, name },
+      data: {
+        passwordHash,
+        name,
+        ...(profile.avatar ? { avatarUrl: profile.avatar } : {}),
+        ...(profile.profileData ? { profileData: profile.profileData } : {}),
+      },
     });
   } else {
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     user = await prisma.user.create({
-      data: { phone, passwordHash, name, phoneVerified: false },
+      data: {
+        phone,
+        passwordHash,
+        name,
+        phoneVerified: false,
+        avatarUrl: profile.avatar,
+        profileData: profile.profileData,
+      },
     });
   }
 
@@ -175,16 +236,26 @@ export async function signupWithPhone(phone: string, password: string, name: str
       email: user.email,
       phone: user.phone,
       name: user.name,
+      avatarUrl: user.avatarUrl,
+      emailVerified: user.emailVerified,
+      phoneVerified: user.phoneVerified,
+      profileData: user.profileData,
     },
     ...tokens,
   };
 }
 
-export async function signupWithUsername(username: string, password: string, name: string) {
+export async function signupWithUsername(
+  username: string,
+  password: string,
+  name: string,
+  profileData?: Record<string, any>
+) {
   const existing = await prisma.user.findUnique({ where: { username } });
   if (existing) throw new AppError('Username already taken', 409);
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const profile = normalizeSignupProfile(profileData);
 
   const user = await prisma.user.create({
     data: {
@@ -193,8 +264,21 @@ export async function signupWithUsername(username: string, password: string, nam
       name,
       emailVerified: false,
       phoneVerified: false,
+      avatarUrl: profile.avatar,
+      profileData: profile.profileData,
     },
-    select: { id: true, username: true, name: true, createdAt: true },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      phone: true,
+      name: true,
+      avatarUrl: true,
+      emailVerified: true,
+      phoneVerified: true,
+      profileData: true,
+      createdAt: true,
+    },
   });
 
   const tokens = await createTokenPair(user.id);
@@ -250,6 +334,7 @@ export async function loginWithUsername(username: string, password: string, ip?:
       phone: user.phone,
       name: user.name,
       avatarUrl: user.avatarUrl,
+      profileData: user.profileData,
       roles,
     },
     ...tokens,
@@ -280,6 +365,7 @@ export async function login(identifier: string, password: string, isEmail: boole
       phoneVerified: true,
       status: true,
       passwordHash: true,
+      profileData: true,
     },
   });
 
@@ -319,6 +405,7 @@ export async function login(identifier: string, password: string, isEmail: boole
       avatarUrl: user.avatarUrl,
       emailVerified: user.emailVerified,
       phoneVerified: user.phoneVerified,
+      profileData: user.profileData,
       roles,
     },
     ...tokens,
@@ -365,6 +452,9 @@ export async function loginWithOtp(phone: string, otp: string) {
       phone: user.phone,
       name: user.name,
       avatarUrl: user.avatarUrl,
+      emailVerified: user.emailVerified,
+      phoneVerified: user.phoneVerified,
+      profileData: user.profileData,
       roles,
     },
     ...tokens,

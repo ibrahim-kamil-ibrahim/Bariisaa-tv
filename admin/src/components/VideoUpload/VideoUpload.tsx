@@ -95,13 +95,17 @@ export default function VideoUpload({ onUploaded, onUploadingChange, scope, visi
     else if (scope?.type === 'book') scopeField.bookId = scope.id;
     else if (bookId.trim()) scopeField.bookId = bookId.trim();
 
-    const { data } = await api.post('/media/videos/upload-url', {
-      fileName: task.file.name,
-      contentType: task.file.type || 'video/mp4',
-      fileSize: task.file.size,
-      ...scopeField,
-      ...(visibility ? { visibility } : {}),
-    });
+    const { data } = await api.post(
+      '/media/videos/upload-url',
+      {
+        fileName: task.file.name,
+        contentType: task.file.type || 'video/mp4',
+        fileSize: task.file.size,
+        ...scopeField,
+        ...(visibility ? { visibility } : {}),
+      },
+      { timeout: 120000 }
+    );
     return data.data as { mediaId: string; objectKey: string; uploadUrl: string | null; expiresIn: number | null; mode?: 'r2' | 'local' };
   };
 
@@ -109,6 +113,7 @@ export default function VideoUpload({ onUploaded, onUploadingChange, scope, visi
     new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('PUT', uploadUrl);
+      xhr.timeout = 600000;
       xhr.setRequestHeader('Content-Type', contentType);
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) {
@@ -121,6 +126,7 @@ export default function VideoUpload({ onUploaded, onUploadingChange, scope, visi
       };
       xhr.onerror = () => reject(new Error('Network error during upload'));
       xhr.onabort = () => reject(new Error('Upload cancelled'));
+      xhr.ontimeout = () => reject(new Error('Upload timed out. Please try again.'));
       updateTask(task.id, { xhr });
       xhr.send(task.file);
     });
@@ -129,6 +135,7 @@ export default function VideoUpload({ onUploaded, onUploadingChange, scope, visi
     new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('PUT', `${api.defaults.baseURL}/media/videos/${mediaId}/local-upload`);
+      xhr.timeout = 600000;
       xhr.setRequestHeader('Content-Type', contentType);
       const token = localStorage.getItem('naik_admin_token');
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
@@ -152,6 +159,7 @@ export default function VideoUpload({ onUploaded, onUploadingChange, scope, visi
       };
       xhr.onerror = () => reject(new Error('Network error during upload'));
       xhr.onabort = () => reject(new Error('Upload cancelled'));
+      xhr.ontimeout = () => reject(new Error('Upload timed out. Please try again.'));
       updateTask(task.id, { xhr });
       xhr.send(task.file);
     });
@@ -168,11 +176,17 @@ export default function VideoUpload({ onUploaded, onUploadingChange, scope, visi
         await putToR2(task, uploadUrl!, contentType);
       }
       updateTask(task.id, { status: 'finalizing' });
-      await api.post(`/media/videos/${mediaId}/complete`);
+      await api.post(`/media/videos/${mediaId}/complete`, {}, {
+        timeout: 120000,
+      });
       updateTask(task.id, { status: 'done', progress: 100 });
       onUploaded?.({ mediaId, name: task.file.name });
     } catch (e: any) {
-      updateTask(task.id, { status: 'error', error: e?.message || 'Upload failed' });
+      const message =
+        e?.code === 'ECONNABORTED' || e?.code === 'ETIMEDOUT'
+          ? 'The server took too long to respond. Please try again.'
+          : e?.message || 'Upload failed';
+      updateTask(task.id, { status: 'error', error: message });
     }
   };
 

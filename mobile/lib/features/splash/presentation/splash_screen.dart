@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../shared/background/live_background.dart';
 import '../../auth/presentation/auth_cubit.dart';
@@ -23,6 +26,13 @@ class _SplashScreenState extends State<SplashScreen>
   /// Sound-on by default, but quieter than full volume for young viewers.
   static const double _introVolume = 0.7;
 
+  /// Persists across launches: the intro plays only on the very first open
+  /// (after install), not on every app start.
+  static const String _introShownKey = 'intro_shown_once';
+  final FlutterSecureStorage _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+
   /// The splash is only created once per process, but this keeps a future
   /// re-entry from replaying the intro in the same session.
   static bool _playedIntroThisSession = false;
@@ -39,6 +49,11 @@ class _SplashScreenState extends State<SplashScreen>
   bool _authReady = false;
   bool _videoActive = false;
   bool _safetyArmedWithDuration = false;
+  /// True while the intro comes from the server (admin-managed) rather than
+  /// the bundled asset — a remote failure can then fall back to the asset.
+  bool _usingRemote = false;
+  /// Ensures the bundled fallback is only tried once per launch.
+  bool _assetFallbackTried = false;
   final IntroPauseLease _pauseLease = IntroPauseLease();
 
   @override
@@ -203,16 +218,84 @@ class _SplashScreenState extends State<SplashScreen>
       _completeVideoPhase();
       return;
     }
+    // Play only on the very first open after install; later opens skip it.
+    var alreadyShown = false;
+    try {
+      alreadyShown = await _storage.read(key: _introShownKey) == '1';
+    } catch (_) {
+      // If the flag can't be read, show the intro rather than lose it.
+    }
+    if (!mounted) {
+      _releaseBackgroundPause();
+      return;
+    }
+    if (alreadyShown) {
+      _playedIntroThisSession = true;
+      _videoDone = true;
+      _releaseBackgroundPause();
+      _completeVideoPhase();
+      return;
+    }
     _playedIntroThisSession = true;
-    final controller = VideoPlayerController.asset(
-      'assets/videos/intro.mp4',
-      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    // Ask the server for an admin-managed intro (public, pre-login). Offline,
+    // older backend, or nothing configured → null → bundled intro instead.
+    final remoteUrl = await _fetchRemoteIntroUrl();
+    if (!mounted) {
+      _releaseBackgroundPause();
+      return;
+    }
+    await _openIntro(remoteUrl);
+  }
+
+  /// `GET /app-config/intro-video` — short timeouts so a slow network only
+  /// delays the intro, never the app (the bundled video is the fallback).
+  Future<String?> _fetchRemoteIntroUrl() async {
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: AppConstants.apiBaseUrl,
+        connectTimeout: const Duration(seconds: 3),
+        receiveTimeout: const Duration(seconds: 4),
+        headers: const {'Accept': 'application/json'},
+      ),
     );
+    try {
+      final res = await dio.get<dynamic>('/app-config/intro-video');
+      final body = res.data;
+      if (body is Map<String, dynamic>) {
+        final payload = body['data'];
+        if (payload is Map<String, dynamic>) {
+          final url = payload['url'];
+          if (url is String && url.trim().isNotEmpty) return url.trim();
+        }
+      }
+    } catch (_) {
+      // Offline / endpoint missing / any hiccup → bundled intro.
+    } finally {
+      dio.close(force: true);
+    }
+    return null;
+  }
+
+  /// Initializes and starts the intro from [url] (null = bundled asset).
+  /// A remote intro that fails to start falls back to the bundled one, so a
+  /// bad link can never leave a child staring at a black screen.
+  Future<void> _openIntro(String? url) async {
+    _usingRemote = url != null;
+    final controller = url == null
+        ? VideoPlayerController.asset(
+            'assets/videos/intro.mp4',
+            videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+          )
+        : VideoPlayerController.networkUrl(
+            Uri.parse(url),
+            videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+          );
     _video = controller;
     try {
       await controller.initialize().timeout(const Duration(seconds: 20));
       if (!mounted || _videoDone) {
         await controller.dispose();
+        if (identical(_video, controller)) _video = null;
         _releaseBackgroundPause();
         return;
       }
@@ -232,7 +315,17 @@ class _SplashScreenState extends State<SplashScreen>
     } catch (_) {
       _playbackSafetyTimer?.cancel();
       await controller.dispose();
-      _video = null;
+      if (identical(_video, controller)) _video = null;
+      if (url != null && !_assetFallbackTried) {
+        // Remote intro unreachable (expired link, 404, no network yet).
+        _assetFallbackTried = true;
+        if (!mounted) {
+          _releaseBackgroundPause();
+          return;
+        }
+        await _openIntro(null);
+        return;
+      }
       _releaseBackgroundPause();
       if (!mounted) return;
       setState(() {
@@ -241,6 +334,25 @@ class _SplashScreenState extends State<SplashScreen>
       });
       _completeVideoPhase();
     }
+  }
+
+  /// Swaps a failing remote intro for the bundled one mid-playback.
+  Future<void> _restartWithBundledAsset() async {
+    final old = _video;
+    _video = null;
+    _playbackSafetyTimer?.cancel();
+    _safetyArmedWithDuration = false;
+    if (old != null) {
+      old.removeListener(_onVideoTick);
+      old.pause();
+      // Dispose after this frame so the player widget stops using it first.
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+    if (mounted) {
+      setState(() => _videoActive = false);
+    }
+    if (!mounted || _videoDone) return;
+    await _openIntro(null);
   }
 
   void _onVideoTick() {
@@ -253,6 +365,15 @@ class _SplashScreenState extends State<SplashScreen>
     if (value.hasError) {
       if (kDebugMode) {
         debugPrint('Intro video failed: ${value.errorDescription}');
+      }
+      // The admin's remote copy died mid-play (expired link, network drop):
+      // switch to the bundled intro instead of showing nothing. If the asset
+      // itself also fails, _finishVideo marks the intro as seen so a broken
+      // video never delays every future launch.
+      if (_usingRemote && !_assetFallbackTried) {
+        _assetFallbackTried = true;
+        unawaited(_restartWithBundledAsset());
+        return;
       }
       _finishVideo();
       return;
@@ -279,6 +400,12 @@ class _SplashScreenState extends State<SplashScreen>
     _videoActive = false;
     _playbackSafetyTimer?.cancel();
     _releaseBackgroundPause();
+    // Remember that the intro has been seen so only the first open replays it.
+    unawaited(() async {
+      try {
+        await _storage.write(key: _introShownKey, value: '1');
+      } catch (_) {}
+    }());
     final video = _video;
     _video = null;
     video?.removeListener(_onVideoTick);

@@ -19,9 +19,21 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// Initializes auth check on the first frame (not on startup).
   /// This defers the network call until the UI is visible.
-  void initAuthCheck() {
-    if (isClosed) return;
-    checkAuthStatus();
+  Future<void>? _sessionCheck;
+
+  /// Starts (or joins) the initial session check. Callers may await the same
+  /// future instead of firing a duplicate request.
+  Future<void> initAuthCheck() {
+    if (isClosed) return Future<void>.value();
+    final pending = _sessionCheck;
+    if (pending != null) return pending;
+
+    final future = checkAuthStatus();
+    _sessionCheck = future;
+    future.whenComplete(() {
+      if (identical(_sessionCheck, future)) _sessionCheck = null;
+    });
+    return future;
   }
 
   Future<void> checkAuthStatus() async {
@@ -159,6 +171,25 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthGuest());
   }
 
+  /// Fetch the admin-managed avatar list (emoji or image) for signup step 4.
+  Future<List<Map<String, dynamic>>> getAvatars() => _repository.getAvatars();
+
+  /// Keep the signed-in user in sync when the profile screen updates the
+  /// avatar/name, so app bars and the bottom nav show the new value.
+  void updateCurrentUser(UserModel user) {
+    if (isClosed) return;
+    if (state is AuthAuthenticated) {
+      // `/users/profile` does not include roles; keep the ones from login.
+      final existing = currentUser;
+      final merged = user.roles.isEmpty &&
+              existing != null &&
+              existing.roles.isNotEmpty
+          ? user.withRoles(existing.roles)
+          : user;
+      emit(AuthAuthenticated(merged));
+    }
+  }
+
   /// Called by ApiClient when the refresh token is rejected (session dead).
   /// Only acts when the user currently appears signed in.
   void handleSessionExpired() {
@@ -263,6 +294,17 @@ class AuthCubit extends Cubit<AuthState> {
     if (e is DioException) {
       final data = e.response?.data;
       if (data is Map && data['message'] != null) {
+        // Validation responses carry a generic message ("Validation failed")
+        // plus a per-field `errors` map — surface the first real reason
+        // (e.g. "Password must be at least 8 characters").
+        final errors = data['errors'];
+        if (errors is Map && errors.isNotEmpty) {
+          final first = errors.values.first;
+          if (first is List && first.isNotEmpty) {
+            return first.first.toString();
+          }
+          if (first != null) return first.toString();
+        }
         return data['message'].toString();
       }
       // Fallback based on status code

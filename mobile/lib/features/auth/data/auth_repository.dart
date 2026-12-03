@@ -21,8 +21,24 @@ class AuthRepository {
       final res = await _api.get('/users/profile');
       final data = res.data['data'];
       if (data is Map<String, dynamic>) {
-        await _storage.setCachedUser(jsonEncode(data));
-        return UserModel.fromJson(data);
+        // `/users/profile` omits roles; keep those cached from the last
+        // login/restore so admin-only screens stay reachable offline too.
+        var user = UserModel.fromJson(data);
+        if (user.roles.isEmpty) {
+          final cached = await _storage.getCachedUser();
+          if (cached != null) {
+            try {
+              final cachedRoles =
+                  UserModel.fromJson(jsonDecode(cached) as Map<String, dynamic>)
+                      .roles;
+              if (cachedRoles.isNotEmpty) {
+                user = user.withRoles(cachedRoles);
+              }
+            } catch (_) {}
+          }
+        }
+        await _storage.setCachedUser(jsonEncode(user.toJson()));
+        return user;
       }
       return null;
     } on DioException catch (e) {
@@ -69,9 +85,9 @@ class AuthRepository {
         'password': password,
         if (age != null || gender != null || avatar != null)
           'profileData': {
-            if (age != null) 'age': age,
-            if (gender != null) 'gender': gender,
-            if (avatar != null) 'avatar': avatar,
+            'age': ?age,
+            'gender': ?gender,
+            'avatar': ?avatar,
           },
       },
     );
@@ -124,9 +140,9 @@ class AuthRepository {
         'password': password,
         if (age != null || gender != null || avatar != null)
           'profileData': {
-            if (age != null) 'age': age,
-            if (gender != null) 'gender': gender,
-            if (avatar != null) 'avatar': avatar,
+            'age': ?age,
+            'gender': ?gender,
+            'avatar': ?avatar,
           },
       },
     );
@@ -174,9 +190,9 @@ class AuthRepository {
         'password': password,
         if (age != null || gender != null || avatar != null)
           'profileData': {
-            if (age != null) 'age': age,
-            if (gender != null) 'gender': gender,
-            if (avatar != null) 'avatar': avatar,
+            'age': ?age,
+            'gender': ?gender,
+            'avatar': ?avatar,
           },
       },
     );
@@ -298,6 +314,23 @@ class AuthRepository {
     }
     await _storage.clearAuthData();
     _api.clearCachedToken();
+  }
+
+  /// Fetch the admin-managed avatar catalog for the signup "Choose your
+  /// avatar" step. Returns an empty list on any failure so signup still works.
+  Future<List<Map<String, dynamic>>> getAvatars() async {
+    try {
+      final res = await _api.get('/avatars');
+      final data = res.data['data'];
+      if (data is List) {
+        return data
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<void> sendEmailOtp(String email) async {

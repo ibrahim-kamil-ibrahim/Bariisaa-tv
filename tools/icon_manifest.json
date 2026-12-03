@@ -1,0 +1,836 @@
+{
+  "access_time_rounded": {
+    "codepoint": "0xf51a",
+    "kids": "assets/icons/kids/access_time_rounded.svg",
+    "mono": "assets/icons/bariisaa/access_time_rounded.svg",
+    "tone": "blue"
+  },
+  "account_balance_wallet_rounded": {
+    "codepoint": "0xf520",
+    "kids": "assets/icons/kids/account_balance_wallet_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/account_balance_wallet_rounded.svg",
+    "tone": "mint"
+  },
+  "add_rounded": {
+    "codepoint": "0xf537",
+    "kids": "assets/icons/kids/add_rounded.svg",
+    "mono": "assets/icons/bariisaa/add_rounded.svg",
+    "tone": "blue"
+  },
+  "alternate_email_rounded": {
+    "codepoint": "0xf55f",
+    "kids": "assets/icons/kids/alternate_email_rounded.svg",
+    "mono": "assets/icons/bariisaa/alternate_email_rounded.svg",
+    "tone": "blue"
+  },
+  "arrow_back": {
+    "codepoint": "0xe092",
+    "kids": "assets/icons/kids/arrow_back.svg",
+    "mono": "assets/icons/bariisaa/arrow_back.svg",
+    "tone": "blue"
+  },
+  "arrow_back_ios_new": {
+    "codepoint": "0xe094",
+    "kids": "assets/icons/kids/arrow_back_ios_new.svg",
+    "mono": "assets/icons/bariisaa/arrow_back_ios_new.svg",
+    "tone": "blue"
+  },
+  "arrow_back_rounded": {
+    "codepoint": "0xf572",
+    "kids": "assets/icons/kids/arrow_back_rounded.svg",
+    "mono": "assets/icons/bariisaa/arrow_back_rounded.svg",
+    "tone": "blue"
+  },
+  "arrow_downward_rounded": {
+    "codepoint": "0xf575",
+    "kids": "assets/icons/kids/arrow_downward_rounded.svg",
+    "mono": "assets/icons/bariisaa/arrow_downward_rounded.svg",
+    "tone": "blue"
+  },
+  "arrow_forward_ios": {
+    "codepoint": "0xe09c",
+    "kids": "assets/icons/kids/arrow_forward_ios.svg",
+    "mono": "assets/icons/bariisaa/arrow_forward_ios.svg",
+    "tone": "blue"
+  },
+  "arrow_forward_ios_rounded": {
+    "codepoint": "0xf579",
+    "kids": "assets/icons/kids/arrow_forward_ios_rounded.svg",
+    "mono": "assets/icons/bariisaa/arrow_forward_ios_rounded.svg",
+    "tone": "blue"
+  },
+  "arrow_forward_rounded": {
+    "codepoint": "0xf57a",
+    "kids": "assets/icons/kids/arrow_forward_rounded.svg",
+    "mono": "assets/icons/bariisaa/arrow_forward_rounded.svg",
+    "tone": "blue"
+  },
+  "auto_awesome_rounded": {
+    "codepoint": "0xf596",
+    "kids": "assets/icons/kids/auto_awesome_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/auto_awesome_rounded.svg",
+    "tone": "purple"
+  },
+  "auto_stories": {
+    "codepoint": "0xe0bf",
+    "kids": "assets/icons/kids/auto_stories_yellow.svg",
+    "mono": "assets/icons/bariisaa/auto_stories.svg",
+    "tone": "yellow"
+  },
+  "auto_stories_rounded": {
+    "codepoint": "0xf59c",
+    "kids": "assets/icons/kids/auto_stories_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/auto_stories_rounded.svg",
+    "tone": "yellow"
+  },
+  "badge_rounded": {
+    "codepoint": "0xf5a5",
+    "kids": "assets/icons/kids/badge_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/badge_rounded.svg",
+    "tone": "purple"
+  },
+  "bedtime_rounded": {
+    "codepoint": "0xf5b8",
+    "kids": "assets/icons/kids/bedtime_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/bedtime_rounded.svg",
+    "tone": "purple"
+  },
+  "book": {
+    "codepoint": "0xe0ef",
+    "kids": "assets/icons/kids/book_yellow.svg",
+    "mono": "assets/icons/bariisaa/book.svg",
+    "tone": "yellow"
+  },
+  "bookmark_add_rounded": {
+    "codepoint": "0xf5cd",
+    "kids": "assets/icons/kids/bookmark_add_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/bookmark_add_rounded.svg",
+    "tone": "yellow"
+  },
+  "bookmark_border_rounded": {
+    "codepoint": "0xf5cf",
+    "kids": "assets/icons/kids/bookmark_border_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/bookmark_border_rounded.svg",
+    "tone": "yellow"
+  },
+  "bookmark_outline_rounded": {
+    "codepoint": "0xf5cf",
+    "kids": "assets/icons/kids/bookmark_border_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/bookmark_border_rounded.svg",
+    "tone": "yellow"
+  },
+  "bookmark_rounded": {
+    "codepoint": "0xf5d1",
+    "kids": "assets/icons/kids/bookmark_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/bookmark_rounded.svg",
+    "tone": "yellow"
+  },
+  "camera_alt": {
+    "codepoint": "0xe130",
+    "kids": "assets/icons/kids/camera_alt_amber.svg",
+    "mono": "assets/icons/bariisaa/camera_alt.svg",
+    "tone": "amber"
+  },
+  "camera_alt_rounded": {
+    "codepoint": "0xf60b",
+    "kids": "assets/icons/kids/camera_alt_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/camera_alt_rounded.svg",
+    "tone": "amber"
+  },
+  "chat_bubble_outline": {
+    "codepoint": "0xe155",
+    "kids": "assets/icons/kids/chat_bubble_outline.svg",
+    "mono": "assets/icons/bariisaa/chat_bubble_outline.svg",
+    "tone": "blue"
+  },
+  "check": {
+    "codepoint": "0xe156",
+    "kids": "assets/icons/kids/check.svg",
+    "mono": "assets/icons/bariisaa/check.svg",
+    "tone": "blue"
+  },
+  "check_circle_rounded": {
+    "codepoint": "0xf635",
+    "kids": "assets/icons/kids/check_circle_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/check_circle_rounded.svg",
+    "tone": "mint"
+  },
+  "check_rounded": {
+    "codepoint": "0xf636",
+    "kids": "assets/icons/kids/check_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/check_rounded.svg",
+    "tone": "mint"
+  },
+  "chevron_right": {
+    "codepoint": "0xe15f",
+    "kids": "assets/icons/kids/chevron_right.svg",
+    "mono": "assets/icons/bariisaa/chevron_right.svg",
+    "tone": "blue"
+  },
+  "chevron_right_rounded": {
+    "codepoint": "0xf63b",
+    "kids": "assets/icons/kids/chevron_right_rounded.svg",
+    "mono": "assets/icons/bariisaa/chevron_right_rounded.svg",
+    "tone": "blue"
+  },
+  "circle": {
+    "codepoint": "0xe163",
+    "kids": "assets/icons/kids/circle.svg",
+    "mono": "assets/icons/bariisaa/circle.svg",
+    "tone": "blue"
+  },
+  "close": {
+    "codepoint": "0xe16a",
+    "kids": "assets/icons/kids/close.svg",
+    "mono": "assets/icons/bariisaa/close.svg",
+    "tone": "blue"
+  },
+  "close_rounded": {
+    "codepoint": "0xf647",
+    "kids": "assets/icons/kids/close_rounded.svg",
+    "mono": "assets/icons/bariisaa/close_rounded.svg",
+    "tone": "blue"
+  },
+  "cloud_off_rounded": {
+    "codepoint": "0xf64e",
+    "kids": "assets/icons/kids/cloud_off_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/cloud_off_rounded.svg",
+    "tone": "red"
+  },
+  "delete": {
+    "codepoint": "0xe1b9",
+    "kids": "assets/icons/kids/delete_red.svg",
+    "mono": "assets/icons/bariisaa/delete.svg",
+    "tone": "red"
+  },
+  "delete_outline": {
+    "codepoint": "0xe1bb",
+    "kids": "assets/icons/kids/delete_outline_red.svg",
+    "mono": "assets/icons/bariisaa/delete_outline.svg",
+    "tone": "red"
+  },
+  "delete_outline_rounded": {
+    "codepoint": "0xf696",
+    "kids": "assets/icons/kids/delete_outline_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/delete_outline_rounded.svg",
+    "tone": "red"
+  },
+  "delete_sweep": {
+    "codepoint": "0xe1bc",
+    "kids": "assets/icons/kids/delete_sweep_red.svg",
+    "mono": "assets/icons/bariisaa/delete_sweep.svg",
+    "tone": "red"
+  },
+  "devices_rounded": {
+    "codepoint": "0xf6a8",
+    "kids": "assets/icons/kids/devices_rounded.svg",
+    "mono": "assets/icons/bariisaa/devices_rounded.svg",
+    "tone": "blue"
+  },
+  "diamond_rounded": {
+    "codepoint": "0xf0306",
+    "kids": "assets/icons/kids/diamond_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/diamond_rounded.svg",
+    "tone": "purple"
+  },
+  "done_all": {
+    "codepoint": "0xe1f7",
+    "kids": "assets/icons/kids/done_all_mint.svg",
+    "mono": "assets/icons/bariisaa/done_all.svg",
+    "tone": "mint"
+  },
+  "download_done_rounded": {
+    "codepoint": "0xf6dd",
+    "kids": "assets/icons/kids/download_done_rounded.svg",
+    "mono": "assets/icons/bariisaa/download_done_rounded.svg",
+    "tone": "blue"
+  },
+  "download_outlined": {
+    "codepoint": "0xeff2",
+    "kids": "assets/icons/kids/download_outlined.svg",
+    "mono": "assets/icons/bariisaa/download_outlined.svg",
+    "tone": "blue"
+  },
+  "download_rounded": {
+    "codepoint": "0xf6df",
+    "kids": "assets/icons/kids/download_rounded.svg",
+    "mono": "assets/icons/bariisaa/download_rounded.svg",
+    "tone": "blue"
+  },
+  "edit_rounded": {
+    "codepoint": "0xf6fb",
+    "kids": "assets/icons/kids/edit_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/edit_rounded.svg",
+    "tone": "amber"
+  },
+  "email_rounded": {
+    "codepoint": "0xf705",
+    "kids": "assets/icons/kids/email_rounded.svg",
+    "mono": "assets/icons/bariisaa/email_rounded.svg",
+    "tone": "blue"
+  },
+  "error_outline": {
+    "codepoint": "0xe238",
+    "kids": "assets/icons/kids/error_outline_red.svg",
+    "mono": "assets/icons/bariisaa/error_outline.svg",
+    "tone": "red"
+  },
+  "error_outline_rounded": {
+    "codepoint": "0xf712",
+    "kids": "assets/icons/kids/error_outline_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/error_outline_rounded.svg",
+    "tone": "red"
+  },
+  "expand_more_rounded": {
+    "codepoint": "0xf720",
+    "kids": "assets/icons/kids/expand_more_rounded.svg",
+    "mono": "assets/icons/bariisaa/expand_more_rounded.svg",
+    "tone": "blue"
+  },
+  "explore_rounded": {
+    "codepoint": "0xf724",
+    "kids": "assets/icons/kids/explore_rounded.svg",
+    "mono": "assets/icons/bariisaa/explore_rounded.svg",
+    "tone": "blue"
+  },
+  "face_outlined": {
+    "codepoint": "0xf040",
+    "kids": "assets/icons/kids/face_outlined_mint.svg",
+    "mono": "assets/icons/bariisaa/face_outlined.svg",
+    "tone": "mint"
+  },
+  "face_retouching_natural": {
+    "codepoint": "0xe253",
+    "kids": "assets/icons/kids/face_retouching_natural_mint.svg",
+    "mono": "assets/icons/bariisaa/face_retouching_natural.svg",
+    "tone": "mint"
+  },
+  "face_retouching_natural_rounded": {
+    "codepoint": "0xf72d",
+    "kids": "assets/icons/kids/face_retouching_natural_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/face_retouching_natural_rounded.svg",
+    "tone": "mint"
+  },
+  "favorite_border_rounded": {
+    "codepoint": "0xf737",
+    "kids": "assets/icons/kids/favorite_border_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/favorite_border_rounded.svg",
+    "tone": "red"
+  },
+  "favorite_rounded": {
+    "codepoint": "0xf738",
+    "kids": "assets/icons/kids/favorite_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/favorite_rounded.svg",
+    "tone": "red"
+  },
+  "folder_open_rounded": {
+    "codepoint": "0xf77d",
+    "kids": "assets/icons/kids/folder_open_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/folder_open_rounded.svg",
+    "tone": "yellow"
+  },
+  "forward_10_rounded": {
+    "codepoint": "0xf79e",
+    "kids": "assets/icons/kids/forward_10_rounded.svg",
+    "mono": "assets/icons/bariisaa/forward_10_rounded.svg",
+    "tone": "blue"
+  },
+  "forward_30_rounded": {
+    "codepoint": "0xf79f",
+    "kids": "assets/icons/kids/forward_30_rounded.svg",
+    "mono": "assets/icons/bariisaa/forward_30_rounded.svg",
+    "tone": "blue"
+  },
+  "fullscreen_exit_rounded": {
+    "codepoint": "0xf7a5",
+    "kids": "assets/icons/kids/fullscreen_exit_rounded.svg",
+    "mono": "assets/icons/bariisaa/fullscreen_exit_rounded.svg",
+    "tone": "blue"
+  },
+  "fullscreen_rounded": {
+    "codepoint": "0xf7a6",
+    "kids": "assets/icons/kids/fullscreen_rounded.svg",
+    "mono": "assets/icons/bariisaa/fullscreen_rounded.svg",
+    "tone": "blue"
+  },
+  "graphic_eq_rounded": {
+    "codepoint": "0xf7bd",
+    "kids": "assets/icons/kids/graphic_eq_rounded.svg",
+    "mono": "assets/icons/bariisaa/graphic_eq_rounded.svg",
+    "tone": "blue"
+  },
+  "grid_view_rounded": {
+    "codepoint": "0xf7c4",
+    "kids": "assets/icons/kids/grid_view_rounded.svg",
+    "mono": "assets/icons/bariisaa/grid_view_rounded.svg",
+    "tone": "blue"
+  },
+  "headphones": {
+    "codepoint": "0xe2ff",
+    "kids": "assets/icons/kids/headphones.svg",
+    "mono": "assets/icons/bariisaa/headphones.svg",
+    "tone": "blue"
+  },
+  "headphones_rounded": {
+    "codepoint": "0xf7da",
+    "kids": "assets/icons/kids/headphones_rounded.svg",
+    "mono": "assets/icons/bariisaa/headphones_rounded.svg",
+    "tone": "blue"
+  },
+  "help_outline_rounded": {
+    "codepoint": "0xf7e4",
+    "kids": "assets/icons/kids/help_outline_rounded.svg",
+    "mono": "assets/icons/bariisaa/help_outline_rounded.svg",
+    "tone": "blue"
+  },
+  "history": {
+    "codepoint": "0xe314",
+    "kids": "assets/icons/kids/history.svg",
+    "mono": "assets/icons/bariisaa/history.svg",
+    "tone": "blue"
+  },
+  "history_rounded": {
+    "codepoint": "0xf7ef",
+    "kids": "assets/icons/kids/history_rounded.svg",
+    "mono": "assets/icons/bariisaa/history_rounded.svg",
+    "tone": "blue"
+  },
+  "home_rounded": {
+    "codepoint": "0xf7f5",
+    "kids": "assets/icons/kids/home_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/home_rounded.svg",
+    "tone": "yellow"
+  },
+  "info_outline_rounded": {
+    "codepoint": "0xf815",
+    "kids": "assets/icons/kids/info_outline_rounded.svg",
+    "mono": "assets/icons/bariisaa/info_outline_rounded.svg",
+    "tone": "blue"
+  },
+  "keyboard_arrow_down": {
+    "codepoint": "0xe353",
+    "kids": "assets/icons/kids/keyboard_arrow_down.svg",
+    "mono": "assets/icons/bariisaa/keyboard_arrow_down.svg",
+    "tone": "blue"
+  },
+  "keyboard_arrow_down_rounded": {
+    "codepoint": "0xf82b",
+    "kids": "assets/icons/kids/keyboard_arrow_down_rounded.svg",
+    "mono": "assets/icons/bariisaa/keyboard_arrow_down_rounded.svg",
+    "tone": "blue"
+  },
+  "language_rounded": {
+    "codepoint": "0xf83f",
+    "kids": "assets/icons/kids/language_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/language_rounded.svg",
+    "tone": "mint"
+  },
+  "local_offer_rounded": {
+    "codepoint": "0xf875",
+    "kids": "assets/icons/kids/local_offer_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/local_offer_rounded.svg",
+    "tone": "amber"
+  },
+  "lock_open_rounded": {
+    "codepoint": "0xf887",
+    "kids": "assets/icons/kids/lock_open_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/lock_open_rounded.svg",
+    "tone": "purple"
+  },
+  "lock_outline_rounded": {
+    "codepoint": "0xf888",
+    "kids": "assets/icons/kids/lock_outline_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/lock_outline_rounded.svg",
+    "tone": "purple"
+  },
+  "lock_person_rounded": {
+    "codepoint": "0xf0800",
+    "kids": "assets/icons/kids/lock_person_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/lock_person_rounded.svg",
+    "tone": "purple"
+  },
+  "lock_rounded": {
+    "codepoint": "0xf889",
+    "kids": "assets/icons/kids/lock_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/lock_rounded.svg",
+    "tone": "purple"
+  },
+  "login_rounded": {
+    "codepoint": "0xf88a",
+    "kids": "assets/icons/kids/login_rounded.svg",
+    "mono": "assets/icons/bariisaa/login_rounded.svg",
+    "tone": "blue"
+  },
+  "logout_rounded": {
+    "codepoint": "0xf88b",
+    "kids": "assets/icons/kids/logout_rounded.svg",
+    "mono": "assets/icons/bariisaa/logout_rounded.svg",
+    "tone": "blue"
+  },
+  "mail_outline_rounded": {
+    "codepoint": "0xf89b",
+    "kids": "assets/icons/kids/mail_outline_rounded.svg",
+    "mono": "assets/icons/bariisaa/mail_outline_rounded.svg",
+    "tone": "blue"
+  },
+  "medical_services_rounded": {
+    "codepoint": "0xf8b0",
+    "kids": "assets/icons/kids/medical_services_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/medical_services_rounded.svg",
+    "tone": "mint"
+  },
+  "menu_book_rounded": {
+    "codepoint": "0xf8b4",
+    "kids": "assets/icons/kids/menu_book_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/menu_book_rounded.svg",
+    "tone": "yellow"
+  },
+  "more_horiz_rounded": {
+    "codepoint": "0xf8d9",
+    "kids": "assets/icons/kids/more_horiz_rounded.svg",
+    "mono": "assets/icons/bariisaa/more_horiz_rounded.svg",
+    "tone": "blue"
+  },
+  "music_note": {
+    "codepoint": "0xe415",
+    "kids": "assets/icons/kids/music_note_amber.svg",
+    "mono": "assets/icons/bariisaa/music_note.svg",
+    "tone": "amber"
+  },
+  "music_note_rounded": {
+    "codepoint": "0xf8ed",
+    "kids": "assets/icons/kids/music_note_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/music_note_rounded.svg",
+    "tone": "amber"
+  },
+  "notifications_rounded": {
+    "codepoint": "0xf002a",
+    "kids": "assets/icons/kids/notifications_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/notifications_rounded.svg",
+    "tone": "red"
+  },
+  "open_in_new": {
+    "codepoint": "0xe45c",
+    "kids": "assets/icons/kids/open_in_new.svg",
+    "mono": "assets/icons/bariisaa/open_in_new.svg",
+    "tone": "blue"
+  },
+  "open_in_new_rounded": {
+    "codepoint": "0xf0034",
+    "kids": "assets/icons/kids/open_in_new_rounded.svg",
+    "mono": "assets/icons/bariisaa/open_in_new_rounded.svg",
+    "tone": "blue"
+  },
+  "password_rounded": {
+    "codepoint": "0xf0050",
+    "kids": "assets/icons/kids/password_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/password_rounded.svg",
+    "tone": "purple"
+  },
+  "pause_circle_filled_rounded": {
+    "codepoint": "0xf0052",
+    "kids": "assets/icons/kids/pause_circle_filled_rounded.svg",
+    "mono": "assets/icons/bariisaa/pause_circle_filled_rounded.svg",
+    "tone": "blue"
+  },
+  "pause_rounded": {
+    "codepoint": "0xf0056",
+    "kids": "assets/icons/kids/pause_rounded.svg",
+    "mono": "assets/icons/bariisaa/pause_rounded.svg",
+    "tone": "blue"
+  },
+  "person_add_rounded": {
+    "codepoint": "0xf006a",
+    "kids": "assets/icons/kids/person_add_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/person_add_rounded.svg",
+    "tone": "mint"
+  },
+  "person_outline_rounded": {
+    "codepoint": "0xf006c",
+    "kids": "assets/icons/kids/person_outline_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/person_outline_rounded.svg",
+    "tone": "mint"
+  },
+  "person_rounded": {
+    "codepoint": "0xf0071",
+    "kids": "assets/icons/kids/person_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/person_rounded.svg",
+    "tone": "mint"
+  },
+  "phone_android_rounded": {
+    "codepoint": "0xf0078",
+    "kids": "assets/icons/kids/phone_android_rounded.svg",
+    "mono": "assets/icons/bariisaa/phone_android_rounded.svg",
+    "tone": "blue"
+  },
+  "phone_rounded": {
+    "codepoint": "0xf0083",
+    "kids": "assets/icons/kids/phone_rounded.svg",
+    "mono": "assets/icons/bariisaa/phone_rounded.svg",
+    "tone": "blue"
+  },
+  "photo_camera_rounded": {
+    "codepoint": "0xf008d",
+    "kids": "assets/icons/kids/photo_camera_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/photo_camera_rounded.svg",
+    "tone": "amber"
+  },
+  "photo_library_rounded": {
+    "codepoint": "0xf008f",
+    "kids": "assets/icons/kids/photo_library_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/photo_library_rounded.svg",
+    "tone": "amber"
+  },
+  "picture_as_pdf_rounded": {
+    "codepoint": "0xf0096",
+    "kids": "assets/icons/kids/picture_as_pdf_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/picture_as_pdf_rounded.svg",
+    "tone": "red"
+  },
+  "pin_rounded": {
+    "codepoint": "0xf009c",
+    "kids": "assets/icons/kids/pin_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/pin_rounded.svg",
+    "tone": "yellow"
+  },
+  "play_arrow_rounded": {
+    "codepoint": "0xf00a0",
+    "kids": "assets/icons/kids/play_arrow_rounded.svg",
+    "mono": "assets/icons/bariisaa/play_arrow_rounded.svg",
+    "tone": "blue"
+  },
+  "play_circle_fill_rounded": {
+    "codepoint": "0xf00a1",
+    "kids": "assets/icons/kids/play_circle_fill_rounded.svg",
+    "mono": "assets/icons/bariisaa/play_circle_fill_rounded.svg",
+    "tone": "blue"
+  },
+  "play_circle_outline_rounded": {
+    "codepoint": "0xf00a2",
+    "kids": "assets/icons/kids/play_circle_outline_rounded.svg",
+    "mono": "assets/icons/bariisaa/play_circle_outline_rounded.svg",
+    "tone": "blue"
+  },
+  "receipt_long_rounded": {
+    "codepoint": "0xf00e1",
+    "kids": "assets/icons/kids/receipt_long_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/receipt_long_rounded.svg",
+    "tone": "amber"
+  },
+  "redeem_rounded": {
+    "codepoint": "0xf00e6",
+    "kids": "assets/icons/kids/redeem_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/redeem_rounded.svg",
+    "tone": "red"
+  },
+  "refresh": {
+    "codepoint": "0xe514",
+    "kids": "assets/icons/kids/refresh.svg",
+    "mono": "assets/icons/bariisaa/refresh.svg",
+    "tone": "blue"
+  },
+  "refresh_rounded": {
+    "codepoint": "0xf00e9",
+    "kids": "assets/icons/kids/refresh_rounded.svg",
+    "mono": "assets/icons/bariisaa/refresh_rounded.svg",
+    "tone": "blue"
+  },
+  "remove_red_eye_rounded": {
+    "codepoint": "0xf00f0",
+    "kids": "assets/icons/kids/remove_red_eye_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/remove_red_eye_rounded.svg",
+    "tone": "purple"
+  },
+  "replay_10_rounded": {
+    "codepoint": "0xf00f8",
+    "kids": "assets/icons/kids/replay_10_rounded.svg",
+    "mono": "assets/icons/bariisaa/replay_10_rounded.svg",
+    "tone": "blue"
+  },
+  "replay_rounded": {
+    "codepoint": "0xf00fc",
+    "kids": "assets/icons/kids/replay_rounded.svg",
+    "mono": "assets/icons/bariisaa/replay_rounded.svg",
+    "tone": "blue"
+  },
+  "restore_rounded": {
+    "codepoint": "0xf010b",
+    "kids": "assets/icons/kids/restore_rounded.svg",
+    "mono": "assets/icons/bariisaa/restore_rounded.svg",
+    "tone": "blue"
+  },
+  "schedule_rounded": {
+    "codepoint": "0xf012b",
+    "kids": "assets/icons/kids/schedule_rounded.svg",
+    "mono": "assets/icons/bariisaa/schedule_rounded.svg",
+    "tone": "blue"
+  },
+  "search": {
+    "codepoint": "0xe567",
+    "kids": "assets/icons/kids/search.svg",
+    "mono": "assets/icons/bariisaa/search.svg",
+    "tone": "blue"
+  },
+  "search_rounded": {
+    "codepoint": "0xf013d",
+    "kids": "assets/icons/kids/search_rounded.svg",
+    "mono": "assets/icons/bariisaa/search_rounded.svg",
+    "tone": "blue"
+  },
+  "send_rounded": {
+    "codepoint": "0xf0147",
+    "kids": "assets/icons/kids/send_rounded.svg",
+    "mono": "assets/icons/bariisaa/send_rounded.svg",
+    "tone": "blue"
+  },
+  "settings_rounded": {
+    "codepoint": "0xf0164",
+    "kids": "assets/icons/kids/settings_rounded.svg",
+    "mono": "assets/icons/bariisaa/settings_rounded.svg",
+    "tone": "blue"
+  },
+  "share_rounded": {
+    "codepoint": "0xf016a",
+    "kids": "assets/icons/kids/share_rounded.svg",
+    "mono": "assets/icons/bariisaa/share_rounded.svg",
+    "tone": "blue"
+  },
+  "shield_outlined": {
+    "codepoint": "0xf379",
+    "kids": "assets/icons/kids/shield_outlined_purple.svg",
+    "mono": "assets/icons/bariisaa/shield_outlined.svg",
+    "tone": "purple"
+  },
+  "shield_rounded": {
+    "codepoint": "0xf016b",
+    "kids": "assets/icons/kids/shield_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/shield_rounded.svg",
+    "tone": "purple"
+  },
+  "skip_next_rounded": {
+    "codepoint": "0xf0192",
+    "kids": "assets/icons/kids/skip_next_rounded.svg",
+    "mono": "assets/icons/bariisaa/skip_next_rounded.svg",
+    "tone": "blue"
+  },
+  "skip_previous_rounded": {
+    "codepoint": "0xf0193",
+    "kids": "assets/icons/kids/skip_previous_rounded.svg",
+    "mono": "assets/icons/bariisaa/skip_previous_rounded.svg",
+    "tone": "blue"
+  },
+  "sms_outlined": {
+    "codepoint": "0xf3ad",
+    "kids": "assets/icons/kids/sms_outlined.svg",
+    "mono": "assets/icons/bariisaa/sms_outlined.svg",
+    "tone": "blue"
+  },
+  "speed_rounded": {
+    "codepoint": "0xf01b5",
+    "kids": "assets/icons/kids/speed_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/speed_rounded.svg",
+    "tone": "amber"
+  },
+  "star": {
+    "codepoint": "0xe5f9",
+    "kids": "assets/icons/kids/star_yellow.svg",
+    "mono": "assets/icons/bariisaa/star.svg",
+    "tone": "yellow"
+  },
+  "star_border": {
+    "codepoint": "0xe5fa",
+    "kids": "assets/icons/kids/star_border_yellow.svg",
+    "mono": "assets/icons/bariisaa/star_border.svg",
+    "tone": "yellow"
+  },
+  "star_border_rounded": {
+    "codepoint": "0xf01cf",
+    "kids": "assets/icons/kids/star_border_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/star_border_rounded.svg",
+    "tone": "yellow"
+  },
+  "star_outline": {
+    "codepoint": "0xe5fd",
+    "kids": "assets/icons/kids/star_outline_yellow.svg",
+    "mono": "assets/icons/bariisaa/star_outline.svg",
+    "tone": "yellow"
+  },
+  "star_rounded": {
+    "codepoint": "0xf01d4",
+    "kids": "assets/icons/kids/star_rounded_yellow.svg",
+    "mono": "assets/icons/bariisaa/star_rounded.svg",
+    "tone": "yellow"
+  },
+  "task_alt_rounded": {
+    "codepoint": "0xf021a",
+    "kids": "assets/icons/kids/task_alt_rounded_mint.svg",
+    "mono": "assets/icons/bariisaa/task_alt_rounded.svg",
+    "tone": "mint"
+  },
+  "text_fields": {
+    "codepoint": "0xe649",
+    "kids": "assets/icons/kids/text_fields_yellow.svg",
+    "mono": "assets/icons/bariisaa/text_fields.svg",
+    "tone": "yellow"
+  },
+  "tune_rounded": {
+    "codepoint": "0xf0258",
+    "kids": "assets/icons/kids/tune_rounded_amber.svg",
+    "mono": "assets/icons/bariisaa/tune_rounded.svg",
+    "tone": "amber"
+  },
+  "verified_rounded": {
+    "codepoint": "0xf026e",
+    "kids": "assets/icons/kids/verified_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/verified_rounded.svg",
+    "tone": "purple"
+  },
+  "verified_user_rounded": {
+    "codepoint": "0xf026f",
+    "kids": "assets/icons/kids/verified_user_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/verified_user_rounded.svg",
+    "tone": "purple"
+  },
+  "video_library_rounded": {
+    "codepoint": "0xf027a",
+    "kids": "assets/icons/kids/video_library_rounded.svg",
+    "mono": "assets/icons/bariisaa/video_library_rounded.svg",
+    "tone": "blue"
+  },
+  "visibility_off_rounded": {
+    "codepoint": "0xf0292",
+    "kids": "assets/icons/kids/visibility_off_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/visibility_off_rounded.svg",
+    "tone": "purple"
+  },
+  "visibility_rounded": {
+    "codepoint": "0xf0293",
+    "kids": "assets/icons/kids/visibility_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/visibility_rounded.svg",
+    "tone": "purple"
+  },
+  "volume_off_rounded": {
+    "codepoint": "0xf0299",
+    "kids": "assets/icons/kids/volume_off_rounded.svg",
+    "mono": "assets/icons/bariisaa/volume_off_rounded.svg",
+    "tone": "blue"
+  },
+  "volume_up_rounded": {
+    "codepoint": "0xf029a",
+    "kids": "assets/icons/kids/volume_up_rounded.svg",
+    "mono": "assets/icons/bariisaa/volume_up_rounded.svg",
+    "tone": "blue"
+  },
+  "wifi_off_rounded": {
+    "codepoint": "0xf02bd",
+    "kids": "assets/icons/kids/wifi_off_rounded_red.svg",
+    "mono": "assets/icons/bariisaa/wifi_off_rounded.svg",
+    "tone": "red"
+  },
+  "workspace_premium_rounded": {
+    "codepoint": "0xf03c0",
+    "kids": "assets/icons/kids/workspace_premium_rounded_purple.svg",
+    "mono": "assets/icons/bariisaa/workspace_premium_rounded.svg",
+    "tone": "purple"
+  }
+}

@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/favorites_state.dart';
 import '../data/favorites_repository.dart';
@@ -15,7 +16,7 @@ class FavoritesCubit extends Cubit<FavoritesState> {
       emit(FavoritesLoaded(books));
     } catch (e) {
       if (isClosed) return;
-      emit(FavoritesError('Failed to load favorites: $e'));
+      emit(FavoritesError(mapApiError(e).message));
     }
   }
 
@@ -26,7 +27,7 @@ class FavoritesCubit extends Cubit<FavoritesState> {
       loadFavorites();
     } catch (e) {
       if (isClosed) return;
-      emit(FavoritesError('Failed to remove: $e'));
+      emit(FavoritesError(mapApiError(e).message));
     }
   }
 }

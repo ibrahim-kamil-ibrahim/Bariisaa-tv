@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/habits_state.dart';
 import '../data/habits_repository.dart';
@@ -15,7 +16,7 @@ class HabitsCubit extends Cubit<HabitsState> {
       emit(HabitsLoaded(habits));
     } catch (e) {
       if (isClosed) return;
-      emit(HabitsError('Failed to load habits: $e'));
+      emit(HabitsError(mapApiError(e).message));
     }
   }
 
@@ -34,7 +35,7 @@ class HabitsCubit extends Cubit<HabitsState> {
       emit(HabitsLoaded(habits, myStats: stats));
     } catch (e) {
       if (isClosed) return;
-      emit(HabitsError('Failed to load stats: $e'));
+      emit(HabitsError(mapApiError(e).message));
     }
   }
 
@@ -45,7 +46,7 @@ class HabitsCubit extends Cubit<HabitsState> {
       await loadMyStats();
     } catch (e) {
       if (isClosed) return;
-      emit(HabitsError('Failed to complete habit: $e'));
+      emit(HabitsError(mapApiError(e).message));
     }
   }
 }

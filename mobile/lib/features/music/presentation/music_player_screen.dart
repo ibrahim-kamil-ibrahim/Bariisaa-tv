@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,12 +8,15 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/animations/animated_widgets.dart';
+import '../../offline/presentation/offline_cubit.dart';
 import 'music_player_cubit.dart';
 import 'music_player_state.dart';
 
-class MusicPlayerScreen extends StatelessWidget {
+class MusicPlayerScreen extends StatefulWidget {
   final Map<String, dynamic> track;
   final List<Map<String, dynamic>> playlist;
   final int index;
@@ -25,12 +29,26 @@ class MusicPlayerScreen extends StatelessWidget {
   });
 
   @override
+  State<MusicPlayerScreen> createState() => _MusicPlayerScreenState();
+}
+
+class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<MusicPlayerCubit>().loadTrack(
+            widget.track,
+            playlist: widget.playlist,
+            index: widget.index,
+          );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: context.read<MusicPlayerCubit>()
-        ..loadTrack(track, playlist: playlist, index: index),
-      child: const _MusicPlayerContent(),
-    );
+    return const _MusicPlayerContent();
   }
 }
 
@@ -40,7 +58,7 @@ class _MusicPlayerContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.deepNavy,
+      backgroundColor: Colors.transparent,
       body: BlocBuilder<MusicPlayerCubit, MusicPlayerState>(
         buildWhen: (prev, curr) {
           if (prev is! MusicPlayerLoaded || curr is! MusicPlayerLoaded) {
@@ -52,13 +70,15 @@ class _MusicPlayerContent extends StatelessWidget {
           return true;
         },
         builder: (context, state) {
-          if (state is MusicPlayerLoading)
+          if (state is MusicPlayerLoading) {
             return const Center(child: LoadingMascot(message: 'Loading...'));
-          if (state is MusicPlayerError)
+          }
+          if (state is MusicPlayerError) {
             return FunErrorState(
               message: state.message,
               onRetry: () => Navigator.pop(context),
             );
+          }
           if (state is MusicPlayerLoaded) return _buildPlayer(context, state);
           return const SizedBox.shrink();
         },
@@ -75,7 +95,7 @@ class _MusicPlayerContent extends StatelessWidget {
     final hasPdf = state.pdfUrl != null && state.pdfUrl!.isNotEmpty;
 
     return Container(
-      decoration: BoxDecoration(gradient: AppTheme.heroGradient()),
+      color: CalmTokens.surface.withValues(alpha: 0.94),
       child: SafeArea(
         child: Column(
           children: [
@@ -90,41 +110,93 @@ class _MusicPlayerContent extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppTheme.white.withValues(alpha: 0.2),
+                        color: AppTheme.darkNavy.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.keyboard_arrow_down,
+                      child: const KidIcon(KidIcons.keyboard_arrow_down,
                         size: 28,
-                        color: AppTheme.white,
+                        color: AppTheme.darkNavy,
                       ),
                     ),
                   ),
                   const Spacer(),
-                  MascotBubble(
-                    emoji: state.sleepTimerMinutes != null ? '😴' : '🎵',
-                    size: 44,
+                  KidIcon(state.sleepTimerMinutes != null
+                        ? KidIcons.bedtime_rounded
+                        : KidIcons.graphic_eq_rounded,
+                    color: CalmTokens.inkMuted,
+                    size: 24,
                   ),
                   const Spacer(),
-                  if (hasPdf)
+                  GestureDetector(
+                    onTap: () {
+                      final offlineCubit = context.read<OfflineCubit>();
+                      final isDownloaded =
+                          offlineCubit.isDownloaded(state.id, 'music');
+                      if (isDownloaded) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                                'Song already downloaded for offline listening! ✅'),
+                            backgroundColor: AppTheme.mintGreen,
+                          ),
+                        );
+                      } else if (state.audioUrl != null &&
+                          state.audioUrl!.isNotEmpty) {
+                        offlineCubit.startDownloadItem(
+                          id: state.id,
+                          title: state.title,
+                          coverUrl: state.coverUrl,
+                          type: 'music',
+                          fileUrl: state.audioUrl!,
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content:
+                                Text('Downloading "${state.title}"... 🎵📥'),
+                            backgroundColor: AppTheme.skyBlue,
+                          ),
+                        );
+                      }
+                    },
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppTheme.darkNavy.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: KidIcon(context
+                                .watch<OfflineCubit>()
+                                .isDownloaded(state.id, 'music')
+                            ? KidIcons.download_done_rounded
+                            : KidIcons.download_rounded,
+                        size: 24,
+                        color: context
+                                .watch<OfflineCubit>()
+                                .isDownloaded(state.id, 'music')
+                            ? AppTheme.mintGreen
+                            : AppTheme.darkNavy,
+                      ),
+                    ),
+                  ),
+                  if (hasPdf) ...[
+                    const SizedBox(width: 8),
                     GestureDetector(
                       onTap: () => _openPdf(context, state.pdfUrl!),
                       child: Container(
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: AppTheme.white.withValues(alpha: 0.2),
+                          color: AppTheme.darkNavy.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(
-                          Icons.picture_as_pdf_rounded,
+                        child: const KidIcon(KidIcons.picture_as_pdf_rounded,
                           size: 24,
-                          color: AppTheme.white,
+                          color: AppTheme.darkNavy,
                         ),
                       ),
-                    )
-                  else
-                    const SizedBox(width: 48),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -141,7 +213,7 @@ class _MusicPlayerContent extends StatelessWidget {
                       borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.white.withValues(alpha: 0.25),
+                          color: AppTheme.darkNavy.withValues(alpha: 0.15),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
@@ -159,19 +231,17 @@ class _MusicPlayerContent extends StatelessWidget {
                                   Container(color: AppTheme.skyBlueLight),
                               errorWidget: (_, _, _) => Container(
                                 color: AppTheme.skyBlueLight,
-                                child: const Icon(
-                                  Icons.music_note,
+                                child: const KidIcon(KidIcons.music_note,
                                   size: 80,
-                                  color: AppTheme.white,
+                                  color: AppTheme.darkNavy,
                                 ),
                               ),
                             )
                           : Container(
                               color: AppTheme.skyBlueLight,
-                              child: const Icon(
-                                Icons.music_note,
+                              child: const KidIcon(KidIcons.music_note,
                                 size: 80,
-                                color: AppTheme.white,
+                                color: AppTheme.darkNavy,
                               ),
                             ),
                     ),
@@ -184,7 +254,7 @@ class _MusicPlayerContent extends StatelessWidget {
                       style: AppStyles.baloo2(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.white,
+                        color: AppTheme.darkNavy,
                       ),
                       textAlign: TextAlign.center,
                       maxLines: 2,
@@ -197,7 +267,7 @@ class _MusicPlayerContent extends StatelessWidget {
                       style: AppStyles.nunito(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.white.withValues(alpha: 0.85),
+                        color: AppTheme.charcoal,
                       ),
                     ),
                 ],
@@ -219,7 +289,7 @@ class _MusicPlayerContent extends StatelessWidget {
                         overlayRadius: 28,
                       ),
                       activeTrackColor: AppTheme.sunnyYellow,
-                      inactiveTrackColor: AppTheme.white.withValues(
+                      inactiveTrackColor: AppTheme.skyBlue.withValues(
                         alpha: 0.35,
                       ),
                       thumbColor: AppTheme.sunnyYellow,
@@ -257,8 +327,7 @@ class _MusicPlayerContent extends StatelessWidget {
                                     style: AppStyles.nunito(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: AppTheme.white
-                                          .withValues(alpha: 0.85),
+                                      color: AppTheme.charcoal,
                                     ),
                                   ),
                                   Text(
@@ -266,8 +335,7 @@ class _MusicPlayerContent extends StatelessWidget {
                                     style: AppStyles.nunito(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: AppTheme.white
-                                          .withValues(alpha: 0.85),
+                                      color: AppTheme.charcoal,
                                     ),
                                   ),
                                 ],
@@ -289,52 +357,32 @@ class _MusicPlayerContent extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _controlButton(
-                  Icons.replay_10_rounded,
+                  KidIcons.replay_10_rounded,
                   () => context.read<MusicPlayerCubit>().skipBackward(),
                   46,
                 ),
                 const SizedBox(width: 14),
                 _controlButton(
-                  Icons.skip_previous_rounded,
+                  KidIcons.skip_previous_rounded,
                   () => context.read<MusicPlayerCubit>().previous(),
                   52,
                 ),
                 const SizedBox(width: 18),
-                GestureDetector(
+                AnimatedPlayButton(
+                  isPlaying: state.isPlaying,
+                  size: 88,
                   onTap: () =>
                       context.read<MusicPlayerCubit>().togglePlayPause(),
-                  child: Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      color: AppTheme.sunnyYellow,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.sunnyYellow.withValues(alpha: 0.4),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      state.isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      size: 50,
-                      color: AppTheme.deepNavy,
-                    ),
-                  ),
                 ),
                 const SizedBox(width: 18),
                 _controlButton(
-                  Icons.skip_next_rounded,
+                  KidIcons.skip_next_rounded,
                   () => context.read<MusicPlayerCubit>().next(),
                   52,
                 ),
                 const SizedBox(width: 14),
                 _controlButton(
-                  Icons.forward_30_rounded,
+                  KidIcons.forward_30_rounded,
                   () => context.read<MusicPlayerCubit>().skipForward(),
                   46,
                 ),
@@ -348,13 +396,13 @@ class _MusicPlayerContent extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _secondaryButton(
-                  Icons.speed_rounded,
+                  KidIcons.speed_rounded,
                   '${state.playbackSpeed}x',
                   () => _showSpeedSelector(context),
                 ),
                 const SizedBox(width: 16),
                 _secondaryButton(
-                  Icons.bedtime_rounded,
+                  KidIcons.bedtime_rounded,
                   state.sleepTimerMinutes != null
                       ? '${state.sleepTimerMinutes}m'
                       : 'Sleep',
@@ -363,7 +411,7 @@ class _MusicPlayerContent extends StatelessWidget {
                 if (hasPdf) ...[
                   const SizedBox(width: 16),
                   _secondaryButton(
-                    Icons.picture_as_pdf_rounded,
+                    KidIcons.picture_as_pdf_rounded,
                     'PDF',
                     () => _openPdf(context, state.pdfUrl!),
                   ),
@@ -384,10 +432,10 @@ class _MusicPlayerContent extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: AppTheme.white.withValues(alpha: 0.2),
+          color: AppTheme.darkNavy.withValues(alpha: 0.06),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: size * 0.5, color: AppTheme.white),
+        child: KidIcon(icon, size: size * 0.5, color: AppTheme.darkNavy),
       ),
     );
   }
@@ -402,10 +450,10 @@ class _MusicPlayerContent extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: AppTheme.white.withValues(alpha: 0.2),
+              color: AppTheme.darkNavy.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(icon, size: 24, color: AppTheme.white),
+            child: KidIcon(icon, size: 24, color: AppTheme.darkNavy),
           ),
           const SizedBox(height: 4),
           Text(
@@ -413,7 +461,7 @@ class _MusicPlayerContent extends StatelessWidget {
             style: AppStyles.nunito(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppTheme.white.withValues(alpha: 0.8),
+              color: AppTheme.charcoal,
             ),
           ),
         ],
@@ -432,7 +480,7 @@ class _MusicPlayerContent extends StatelessWidget {
     final current = (cubit.state as MusicPlayerLoaded?)?.playbackSpeed ?? 1.0;
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTheme.deepNavy,
+      backgroundColor: AppTheme.offWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -446,7 +494,7 @@ class _MusicPlayerContent extends StatelessWidget {
               style: AppStyles.baloo2(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.white,
+                color: AppTheme.darkNavy,
               ),
             ),
             const SizedBox(height: 16),
@@ -454,10 +502,10 @@ class _MusicPlayerContent extends StatelessWidget {
               (speed) => ListTile(
                 title: Text(
                   '${speed}x',
-                  style: AppStyles.nunito(fontSize: 16, color: AppTheme.white),
+                  style: AppStyles.nunito(fontSize: 16, color: AppTheme.darkNavy),
                 ),
                 trailing: speed == current
-                    ? const Icon(Icons.check, color: AppTheme.sunnyYellow)
+                    ? const KidIcon(KidIcons.check, color: AppTheme.sunnyYellow)
                     : null,
                 onTap: () {
                   cubit.setPlaybackSpeed(speed);
@@ -475,7 +523,7 @@ class _MusicPlayerContent extends StatelessWidget {
     final cubit = context.read<MusicPlayerCubit>();
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTheme.deepNavy,
+      backgroundColor: AppTheme.offWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -489,14 +537,14 @@ class _MusicPlayerContent extends StatelessWidget {
               style: AppStyles.baloo2(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.white,
+                color: AppTheme.darkNavy,
               ),
             ),
             const SizedBox(height: 16),
             ListTile(
               title: Text(
                 'Off',
-                style: AppStyles.nunito(fontSize: 16, color: AppTheme.white),
+                style: AppStyles.nunito(fontSize: 16, color: AppTheme.darkNavy),
               ),
               onTap: () {
                 cubit.cancelSleepTimer();
@@ -507,7 +555,7 @@ class _MusicPlayerContent extends StatelessWidget {
               (m) => ListTile(
                 title: Text(
                   '$m minutes',
-                  style: AppStyles.nunito(fontSize: 16, color: AppTheme.white),
+                  style: AppStyles.nunito(fontSize: 16, color: AppTheme.darkNavy),
                 ),
                 onTap: () {
                   cubit.startSleepTimer(m);
@@ -542,11 +590,11 @@ class _PdfViewerScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('PDF Viewer'),
-        backgroundColor: AppTheme.deepNavy,
-        foregroundColor: AppTheme.white,
+        backgroundColor: Colors.transparent,
+        foregroundColor: AppTheme.darkNavy,
         actions: [
           IconButton(
-            icon: const Icon(Icons.open_in_new),
+            icon: const KidIcon(KidIcons.open_in_new),
             tooltip: 'Open in browser',
             onPressed: () => launchUrl(
               Uri.parse(pdfUrl),
@@ -564,8 +612,7 @@ class _PdfViewerScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.error_outline,
+                        const KidIcon(KidIcons.error_outline,
                           size: 48,
                           color: AppTheme.playfulRed,
                         ),
@@ -595,8 +642,7 @@ class _PdfViewerScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.picture_as_pdf_rounded,
+                  const KidIcon(KidIcons.picture_as_pdf_rounded,
                     size: 64,
                     color: AppTheme.playfulRed,
                   ),
@@ -614,7 +660,7 @@ class _PdfViewerScreen extends StatelessWidget {
                       Uri.parse(pdfUrl),
                       mode: LaunchMode.externalApplication,
                     ),
-                    icon: const Icon(Icons.open_in_new),
+                    icon: const KidIcon(KidIcons.open_in_new),
                     label: const Text('Open in browser'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.sunnyYellow,

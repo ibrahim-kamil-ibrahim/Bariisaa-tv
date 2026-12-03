@@ -83,64 +83,109 @@ class OfflineRepository {
     } catch (_) {}
   }
 
+  Future<String?> getLocalFilePath(String id, String type) async {
+    try {
+      final items = await getDownloads();
+      final item = items.firstWhere(
+        (d) => d.bookId == id && d.type == type && d.isCompleted,
+        orElse: () => DownloadItemModel(bookId: '', title: ''),
+      );
+      if (item.localPath != null && item.localPath!.isNotEmpty) {
+        final file = File(item.localPath!);
+        if (await file.exists()) return item.localPath;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> startDownload(
     BookModel book,
     String type, {
+    void Function(double)? onProgress,
+  }) async {
+    final rawFileUrl = type == 'audio'
+        ? book.audioFile?.fileUrl
+        : book.pdfFile?.fileUrl;
+    if (rawFileUrl == null || rawFileUrl.isEmpty) return;
+
+    final fileSizeBytes = type == 'audio'
+        ? (book.audioFile?.fileSizeBytes ?? 0)
+        : (book.pdfFile?.fileSizeBytes ?? 0);
+
+    await startDownloadItem(
+      id: book.id,
+      title: book.title,
+      coverUrl: book.coverUrl,
+      type: type,
+      fileUrl: rawFileUrl,
+      fileSizeBytes: fileSizeBytes,
+      onProgress: onProgress,
+    );
+  }
+
+  Future<void> startDownloadItem({
+    required String id,
+    required String title,
+    String? coverUrl,
+    required String type,
+    required String fileUrl,
+    int fileSizeBytes = 0,
     void Function(double)? onProgress,
   }) async {
     final dir = await getApplicationDocumentsDirectory();
     final downloadDir = Directory('${dir.path}/downloads');
     await downloadDir.create(recursive: true);
 
-    final rawFileUrl = type == 'audio'
-        ? book.audioFile?.fileUrl
-        : book.pdfFile?.fileUrl;
-    final fileUrl = rawFileUrl == null
-        ? null
-        : (AppConstants.resolveMediaUrl(rawFileUrl) ?? rawFileUrl);
-    final fileSizeBytes = type == 'audio'
-        ? (book.audioFile?.fileSizeBytes ?? 0)
-        : (book.pdfFile?.fileSizeBytes ?? 0);
+    final resolvedUrl = AppConstants.resolveMediaUrl(fileUrl) ?? fileUrl;
 
     final item = DownloadItemModel(
-      bookId: book.id,
-      title: book.title,
-      coverUrl: book.coverUrl,
+      bookId: id,
+      title: title,
+      coverUrl: coverUrl,
       type: type,
       totalBytes: fileSizeBytes,
       status: 'downloading',
     );
     await addToManifest(item);
 
-    if (fileUrl == null) return;
-
     final cancelToken = CancelToken();
-    _cancelTokens['${book.id}_$type'] = cancelToken;
+    _cancelTokens['${id}_$type'] = cancelToken;
 
-    final rawName = fileUrl.split('/').last.split('?').first;
-    final fileName = '${book.id}_${type}_$rawName';
+    final rawName = resolvedUrl.split('/').last.split('?').first;
+    final ext = type == 'video'
+        ? (rawName.endsWith('.mp4') ? rawName : '$rawName.mp4')
+        : (type == 'pdf' && !rawName.endsWith('.pdf') ? '$rawName.pdf' : rawName);
+    final fileName = '${id}_${type}_$ext';
     final filePath = '${downloadDir.path}/$fileName';
 
+    var receivedBytes = 0;
     try {
       await _apiClient.dio.download(
-        fileUrl,
+        resolvedUrl,
         filePath,
         cancelToken: cancelToken,
         onReceiveProgress: (received, total) {
+          receivedBytes = received;
           final progress = total != -1 ? received / total : 0.0;
           onProgress?.call(progress);
-          _persistProgress(book.id, type, received, total);
+          _persistProgress(id, type, received, total);
         },
       );
 
+      final finalSize = fileSizeBytes > 0
+          ? fileSizeBytes
+          : (await File(filePath).length());
+
       await _updateManifestItem(
         DownloadItemModel(
-          bookId: book.id,
-          title: book.title,
-          coverUrl: book.coverUrl,
+          bookId: id,
+          title: title,
+          coverUrl: coverUrl,
           type: type,
-          totalBytes: fileSizeBytes,
-          downloadedBytes: fileSizeBytes,
+          totalBytes: finalSize,
+          downloadedBytes: finalSize,
           status: 'completed',
           localPath: filePath,
         ),
@@ -149,55 +194,88 @@ class OfflineRepository {
       if (e.type == DioExceptionType.cancel) {
         await _updateManifestItem(
           DownloadItemModel(
-            bookId: book.id,
-            title: book.title,
-            coverUrl: book.coverUrl,
+            bookId: id,
+            title: title,
+            coverUrl: coverUrl,
             type: type,
             totalBytes: fileSizeBytes,
+            // Keep the bytes already fetched so the paused row still shows
+            // real progress instead of snapping back to zero.
+            downloadedBytes: receivedBytes,
             status: 'paused',
           ),
         );
       } else {
         await _updateManifestItem(
           DownloadItemModel(
-            bookId: book.id,
-            title: book.title,
-            coverUrl: book.coverUrl,
+            bookId: id,
+            title: title,
+            coverUrl: coverUrl,
             type: type,
             totalBytes: fileSizeBytes,
+            downloadedBytes: receivedBytes,
             status: 'failed',
           ),
         );
       }
     } finally {
-      _cancelTokens.remove('${book.id}_$type');
+      _cancelTokens.remove('${id}_$type');
     }
   }
 
   void pauseDownload(String bookId, [String? type]) {
     if (type != null) {
       _cancelTokens['${bookId}_$type']?.cancel();
-    } else {
-      _cancelTokens['${bookId}_audio']?.cancel();
-      _cancelTokens['${bookId}_pdf']?.cancel();
+      return;
+    }
+    // Cancel EVERY type for this book (audio, pdf, video, music) — the old
+    // list only knew about audio/pdf, so video/music downloads could never
+    // be paused from the download manager.
+    final prefix = '${bookId}_';
+    for (final key in _cancelTokens.keys.toList()) {
+      if (key.startsWith(prefix)) {
+        _cancelTokens[key]?.cancel();
+      }
     }
   }
 
   Future<void> resumeDownload(DownloadItemModel item) async {
-    final response = await _apiClient.get('/books/${item.bookId}');
-    final book = BookModel.fromJson(response.data['data']);
-    final rawFileUrl = item.type == 'audio'
-        ? book.audioFile?.fileUrl
-        : book.pdfFile?.fileUrl;
-    final fileUrl = rawFileUrl == null
-        ? null
-        : (AppConstants.resolveMediaUrl(rawFileUrl) ?? rawFileUrl);
+    String? fileUrl;
+    int totalBytes = item.totalBytes;
+    try {
+      if (item.type == 'audio' || item.type == 'pdf') {
+        final response = await _apiClient.get('/books/${item.bookId}');
+        final book = BookModel.fromJson(response.data['data']);
+        final rawFileUrl = item.type == 'audio'
+            ? book.audioFile?.fileUrl
+            : book.pdfFile?.fileUrl;
+        fileUrl = rawFileUrl == null
+            ? null
+            : (AppConstants.resolveMediaUrl(rawFileUrl) ?? rawFileUrl);
+        totalBytes = item.type == 'audio'
+            ? (book.audioFile?.fileSizeBytes ?? totalBytes)
+            : (book.pdfFile?.fileSizeBytes ?? totalBytes);
+      } else if (item.type == 'video') {
+        final response = await _apiClient.get('/media/videos/${item.bookId}/play');
+        final rawUrl = response.data['data']['url'] as String?;
+        fileUrl = rawUrl != null ? (AppConstants.resolveMediaUrl(rawUrl) ?? rawUrl) : null;
+      } else if (item.type == 'music') {
+        final response = await _apiClient.get('/music/${item.bookId}');
+        final rawUrl = response.data['data']['audioUrl'] as String?;
+        fileUrl = rawUrl != null ? (AppConstants.resolveMediaUrl(rawUrl) ?? rawUrl) : null;
+      }
+    } catch (_) {
+      return;
+    }
     if (fileUrl == null) return;
     final dir = await getApplicationDocumentsDirectory();
     final downloadDir = Directory('${dir.path}/downloads');
     await downloadDir.create(recursive: true);
     final rawName = fileUrl.split('/').last.split('?').first;
-    final fileName = '${item.bookId}_${item.type}_$rawName';
+    final ext = item.type == 'video'
+        ? (rawName.endsWith('.mp4') ? rawName : '$rawName.mp4')
+        : (item.type == 'pdf' && !rawName.endsWith('.pdf') ? '$rawName.pdf' : rawName);
+    final fileName = '${item.bookId}_${item.type}_$ext';
     final filePath = '${downloadDir.path}/$fileName';
     final cancelToken = CancelToken();
     _cancelTokens['${item.bookId}_${item.type}'] = cancelToken;
@@ -210,17 +288,17 @@ class OfflineRepository {
           _persistProgress(item.bookId, item.type, received, total);
         },
       );
-      final totalBytes = item.type == 'audio'
-          ? (book.audioFile?.fileSizeBytes ?? 0)
-          : (book.pdfFile?.fileSizeBytes ?? 0);
+      final finalBytes = totalBytes > 0
+          ? totalBytes
+          : (await File(filePath).length());
       await _updateManifestItem(
         DownloadItemModel(
           bookId: item.bookId,
           title: item.title,
           coverUrl: item.coverUrl,
           type: item.type,
-          totalBytes: totalBytes,
-          downloadedBytes: totalBytes,
+          totalBytes: finalBytes,
+          downloadedBytes: finalBytes,
           status: 'completed',
           localPath: filePath,
         ),

@@ -8,9 +8,12 @@ void main() {
     await setupDependencies();
     await tester.pumpWidget(const BariisaaTvApp());
     await tester.pump();
-    expect(find.text('Bariisaa Tv'), findsOneWidget);
+    // The splash shows a CircularProgressIndicator while the intro video
+    // initializes and the auth check completes; the 900 ms brand minimum
+    // in _also ensures the splash stays up long enough for this check.
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    // Unmount so the splash navigation timer is cancelled before teardown.
+    // Unmount so the splash navigation is cancelled before teardown.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });

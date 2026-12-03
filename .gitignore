@@ -42,8 +42,9 @@ backend/prisma/migrations_archive_backup/
 *.tmp
 
 # ── Runtime upload artifacts (local smoke/dev data) ─────
-backend/uploads/story-covers/
-backend/uploads/videos/
+# The whole uploads tree is runtime data (VPS keeps it in a Docker volume);
+# only the images committed historically stay tracked.
+backend/uploads/
 
 # -- Signing material & build scratch (never commit) --
 key.properties

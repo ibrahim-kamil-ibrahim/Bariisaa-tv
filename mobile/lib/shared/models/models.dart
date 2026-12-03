@@ -12,6 +12,11 @@ class UserModel {
   final String accountStatus;
   final Map<String, dynamic>? profileData;
 
+  /// Seeded role names returned by the auth endpoints (super_admin, admin,
+  /// editor, moderator, …). Older profile responses omit them, so callers
+  /// preserve the roles from the last login/restore.
+  final List<String> roles;
+
   UserModel({
     required this.id,
     this.username,
@@ -25,7 +30,30 @@ class UserModel {
     this.preferredLanguage = 'en',
     this.accountStatus = 'guest',
     this.profileData,
+    this.roles = const [],
   });
+
+  bool get canManageAvatars => roles.any(
+        (role) =>
+            role == 'super_admin' || role == 'admin' || role == 'editor',
+      );
+
+  /// Returns a copy with the given roles, keeping every other field.
+  UserModel withRoles(List<String> roles) => UserModel(
+        id: id,
+        username: username,
+        email: email,
+        phone: phone,
+        name: name,
+        avatarUrl: avatarUrl,
+        emailVerified: emailVerified,
+        phoneVerified: phoneVerified,
+        status: status,
+        preferredLanguage: preferredLanguage,
+        accountStatus: accountStatus,
+        profileData: profileData,
+        roles: roles,
+      );
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
     id: json['id'] as String,
@@ -42,6 +70,11 @@ class UserModel {
     profileData: json['profileData'] != null
         ? Map<String, dynamic>.from(json['profileData'] as Map)
         : null,
+    roles: (json['roles'] as List?)
+            ?.whereType<String>()
+            .where((role) => role.isNotEmpty)
+            .toList(growable: false) ??
+        const [],
   );
 
   Map<String, dynamic> toJson() => {
@@ -57,6 +90,7 @@ class UserModel {
     'preferredLanguage': preferredLanguage,
     'accountStatus': accountStatus,
     'profileData': profileData,
+    'roles': roles,
   };
 }
 
@@ -216,6 +250,10 @@ class CategoryModel {
   final String? route;
   final int sortOrder;
 
+  /// Number of books linked to this category (`_count.books`), when the API
+  /// provides it. 0 means the category has no books (or the count is absent).
+  final int bookCount;
+
   CategoryModel({
     required this.id,
     required this.name,
@@ -225,18 +263,25 @@ class CategoryModel {
     this.iconEmoji,
     this.route,
     this.sortOrder = 0,
+    this.bookCount = 0,
   });
 
-  factory CategoryModel.fromJson(Map<String, dynamic> json) => CategoryModel(
-    id: json['id'] as String,
-    name: json['name'] as String,
-    description: json['description'] as String?,
-    slug: json['slug'] as String? ?? '',
-    imageUrl: json['imageUrl'] as String?,
-    iconEmoji: json['iconEmoji'] as String?,
-    route: json['route'] as String?,
-    sortOrder: json['sortOrder'] as int? ?? 0,
-  );
+  factory CategoryModel.fromJson(Map<String, dynamic> json) {
+    final count = json['_count'];
+    return CategoryModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      description: json['description'] as String?,
+      slug: json['slug'] as String? ?? '',
+      imageUrl: json['imageUrl'] as String?,
+      iconEmoji: json['iconEmoji'] as String?,
+      route: json['route'] as String?,
+      sortOrder: json['sortOrder'] as int? ?? 0,
+      bookCount: count is Map
+          ? ((count['books'] as num?)?.toInt() ?? 0)
+          : 0,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -247,6 +292,7 @@ class CategoryModel {
     'iconEmoji': iconEmoji,
     'route': route,
     'sortOrder': sortOrder,
+    'bookCount': bookCount,
   };
 }
 
@@ -432,7 +478,8 @@ class SubscriptionModel {
     this.autoRenew = false,
   });
 
-  bool get isActive => status == 'active' && DateTime.now().isBefore(endDate);
+  bool get isActive =>
+      status.toUpperCase() == 'ACTIVE' && DateTime.now().isBefore(endDate);
 
   int get daysRemaining => DateTime.now().isBefore(endDate)
       ? endDate.difference(DateTime.now()).inDays

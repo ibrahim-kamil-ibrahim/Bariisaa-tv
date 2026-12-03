@@ -1,3 +1,6 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
+import '../../../core/di/injection.dart';
+import '../../../core/storage/secure_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -6,6 +9,8 @@ import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
+import '../../../shared/widgets/calm_widgets.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_cubit.dart';
@@ -55,8 +60,9 @@ class _ProfileScreenState extends State<ProfileScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: BariisaaAppBar(
+        calm: true,
         title: 'My Profile',
       ),
       body: ThemedScreenScaffold(
@@ -79,7 +85,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   if (state is ProfileLoaded) {
                     return _buildContent(context, state);
                   }
-                  return const Center(child: CircularProgressIndicator());
+                  return const LoadingMascot(message: 'Loading profile...');
                 },
               );
             }
@@ -106,7 +112,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const LinearGradient(
-                  colors: [AppTheme.deepPurple, AppTheme.skyBlue],
+                  colors: [AppTheme.skyBlue, AppTheme.skyBlueLight],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -233,10 +239,15 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildIdentityCard(BuildContext context, dynamic user) {
     final hasEmail = user.email != null && user.email!.isNotEmpty;
     final hasPhone = user.phone != null && user.phone!.isNotEmpty;
-    final hasAvatar =
-        user.avatarUrl != null && user.avatarUrl!.isNotEmpty;
-    final resolvedAvatar =
-        hasAvatar ? AppConstants.resolveUrl(user.avatarUrl!) : null;
+    final avatarValue = user.avatarUrl?.trim() ?? '';
+    final avatarEmoji = AppConstants.avatarEmoji(avatarValue);
+    final portraitAsset = AppConstants.genderPortrait(
+      avatarValue,
+      gender: user.profileData?['gender']?.toString(),
+    );
+    final resolvedAvatar = AppConstants.isImageAvatar(avatarValue)
+        ? AppConstants.resolveUrl(avatarValue)
+        : null;
     final initial =
         user.name.isNotEmpty ? user.name[0].toUpperCase() : '?';
 
@@ -244,13 +255,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
-          AppTheme.clayShadow(
-            color: AppTheme.deepPurple.withValues(alpha: 0.3),
-            blur: 24,
-            dy: 8,
-            spread: -4,
-          ).first,
-        ],
+          BoxShadow(
+              color: CalmTokens.ink.withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+            ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
@@ -262,7 +272,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               padding: const EdgeInsets.fromLTRB(24, 30, 24, 26),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppTheme.deepPurple, AppTheme.skyBlue],
+                  colors: [AppTheme.skyBlue, AppTheme.skyBlueLight],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -297,7 +307,28 @@ class _ProfileScreenState extends State<ProfileScreen>
                               ],
                             ),
                             child: ClipOval(
-                              child: resolvedAvatar != null
+                              child: portraitAsset != null
+                                  ? Image.asset(
+                                      portraitAsset,
+                                      width: 110,
+                                      height: 110,
+                                      fit: BoxFit.cover,
+                                      gaplessPlayback: true,
+                                    )
+                                  : avatarEmoji != null
+                                  ? Container(
+                                      color: AppTheme.deepNavy
+                                          .withValues(alpha: 0.35),
+                                      child: Center(
+                                        child: Text(
+                                          avatarEmoji,
+                                          style: const TextStyle(
+                                            fontSize: 56,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : resolvedAvatar != null
                                   ? CachedNetworkImage(
                                       imageUrl: resolvedAvatar,
                                       width: 110,
@@ -308,8 +339,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                       placeholder: (_, _) => Container(
                                         color: AppTheme.deepNavy
                                             .withValues(alpha: 0.35),
-                                        child: const Icon(
-                                          Icons.person_rounded,
+                                        child: const AppIcon(AppIcons.person_rounded,
                                           size: 54,
                                           color: AppTheme.white,
                                         ),
@@ -366,8 +396,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.camera_alt_rounded,
+                              child: const AppIcon(AppIcons.camera_alt_rounded,
                                 size: 16,
                                 color: AppTheme.deepNavy,
                               ),
@@ -416,10 +445,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            hasEmail
-                                ? Icons.email_rounded
-                                : Icons.phone_rounded,
+                          AppIcon(hasEmail
+                                ? AppIcons.email_rounded
+                                : AppIcons.phone_rounded,
                             size: 13,
                             color: Colors.white.withValues(alpha: 0.85),
                           ),
@@ -443,30 +471,36 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                   ],
                   const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       _infoChip(
-                        icon: Icons.language_rounded,
+                        icon: AppIcons.language_rounded,
                         label: _langLabel(user.preferredLanguage),
                         color: AppTheme.softPurple,
                       ),
-                      if (user.emailVerified) ...[
-                        const SizedBox(width: 8),
-                        _infoChip(
-                          icon: Icons.verified_rounded,
-                          label: 'Email',
-                          color: AppTheme.mintGreen,
-                        ),
-                      ],
-                      if (user.phoneVerified) ...[
-                        const SizedBox(width: 8),
-                        _infoChip(
-                          icon: Icons.verified_rounded,
-                          label: 'Phone',
-                          color: AppTheme.skyBlue,
-                        ),
-                      ],
+                      _infoChip(
+                        icon: user.emailVerified
+                            ? AppIcons.verified_rounded
+                            : AppIcons.error_outline_rounded,
+                        label: (user.email?.isNotEmpty ?? false)
+                            ? (user.emailVerified ? 'Email verified' : 'Email not verified')
+                            : 'Add email',
+                        color: user.emailVerified ? AppTheme.mintGreen : AppTheme.playfulRed,
+                        onTap: () => context.push(AppRoutes.editProfile),
+                      ),
+                      _infoChip(
+                        icon: user.phoneVerified
+                            ? AppIcons.verified_rounded
+                            : AppIcons.error_outline_rounded,
+                        label: (user.phone?.isNotEmpty ?? false)
+                            ? (user.phoneVerified ? 'Phone verified' : 'Phone not verified')
+                            : 'Add phone',
+                        color: user.phoneVerified ? AppTheme.skyBlue : AppTheme.softAmber,
+                        onTap: () => context.push(AppRoutes.editProfile),
+                      ),
                     ],
                   ),
                 ],
@@ -561,8 +595,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     required IconData icon,
     required String label,
     required Color color,
+    VoidCallback? onTap,
   }) {
-    return Container(
+    final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.35),
@@ -571,7 +606,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: AppTheme.white),
+          AppIcon(icon, size: 12, color: AppTheme.white),
           const SizedBox(width: 4),
           Text(
             label,
@@ -584,6 +619,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         ],
       ),
     );
+    if (onTap == null) return chip;
+    return GestureDetector(onTap: onTap, child: chip);
   }
 
   String _langLabel(String lang) {
@@ -603,37 +640,19 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildSubscriptionCard(BuildContext context, ProfileLoaded state) {
     final sub = state.subscription!;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppTheme.gold, AppTheme.softAmber],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.gold.withValues(alpha: 0.4),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-            spreadRadius: -4,
-          ),
-        ],
-      ),
+    return CalmCard(
       child: Row(
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(16),
+              color: CalmTokens.sunshine.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(
-              Icons.workspace_premium_rounded,
-              size: 28,
-              color: AppTheme.deepNavy,
+            child: const AppIcon(AppIcons.workspace_premium_rounded,
+              size: 26,
+              color: CalmTokens.ink,
             ),
           ),
           const SizedBox(width: 14),
@@ -641,43 +660,45 @@ class _ProfileScreenState extends State<ProfileScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${sub.plan.name} Plan',
-                  style: AppStyles.baloo2(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.deepNavy,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${sub.plan.name} Plan',
+                        style: AppStyles.baloo2(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: CalmTokens.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    CalmBadge(
+                      label: 'ACTIVE',
+                      background: CalmTokens.mint.withValues(alpha: 0.14),
+                      foreground: CalmTokens.mint,
+                    ),
+                  ],
                 ),
                 Text(
                   '${sub.daysRemaining} days remaining',
                   style: AppStyles.nunito(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.deepNavy.withValues(alpha: 0.7),
+                    color: CalmTokens.inkMuted,
                   ),
                 ),
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () => context.push(AppRoutes.plans),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 8,
-              ),
-              decoration: BoxDecoration(
-                color: AppTheme.deepNavy,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                'View Plan',
-                style: AppStyles.nunito(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.gold,
-                ),
+          TextButton(
+            onPressed: () => _openParentGated(context, AppRoutes.plans),
+            child: Text(
+              'View plan',
+              style: AppStyles.nunito(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: CalmTokens.sky,
               ),
             ),
           ),
@@ -688,39 +709,62 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   // ── Menu Section ───────────────────────────────────────────────
 
+  Future<void> _openParentGated(BuildContext context, String route) async {
+    final ok = await ParentalGate.verify(context, title: 'Parent Verification');
+    if (ok && context.mounted) context.push(route);
+  }
+
   Widget _buildMenuSection(BuildContext context, ProfileLoaded state) {
     final isSubscribed = state.subscription != null;
+    final canManageAvatars =
+        context.read<AuthCubit>().currentUser?.canManageAvatars ?? false;
     final items = [
-      _MenuItem(Icons.edit_rounded, 'Edit Profile', AppTheme.skyBlue,
+      _MenuItem(AppIcons.shield_rounded, 'Parent Zone', AppTheme.skyBlue,
+          () => context.push(AppRoutes.parentZone)),
+      _MenuItem(AppIcons.edit_rounded, 'Edit Profile', AppTheme.skyBlue,
           () => context.push(AppRoutes.editProfile)),
-      _MenuItem(Icons.history_rounded, 'Reading History', AppTheme.softPurple,
+      if (canManageAvatars)
+        _MenuItem(
+          AppIcons.face_retouching_natural_rounded,
+          'Manage Avatars',
+          AppTheme.softPurple,
+          () => context.push(AppRoutes.avatarAdmin),
+        ),
+      if (getIt.isRegistered<SecureStorageService>() &&
+          getIt<SecureStorageService>().isDevModeCached)
+        _MenuItem(
+          AppIcons.auto_awesome_rounded,
+          'Icon Gallery',
+          AppTheme.softPurple,
+          () => context.push(AppRoutes.iconGallery),
+        ),
+      _MenuItem(AppIcons.history_rounded, 'Reading History', AppTheme.softPurple,
           () => context.push('${AppRoutes.history}?tab=reading')),
-      _MenuItem(Icons.headphones_rounded, 'Listening History', AppTheme.mintGreen,
+      _MenuItem(AppIcons.headphones_rounded, 'Listening History', AppTheme.mintGreen,
           () => context.push('${AppRoutes.history}?tab=listening')),
-      _MenuItem(Icons.favorite_rounded, 'Favorites', AppTheme.playfulRed,
+      _MenuItem(AppIcons.favorite_rounded, 'Favorites', AppTheme.playfulRed,
           () => context.push(AppRoutes.favorites)),
-      _MenuItem(Icons.download_rounded, 'Downloads', AppTheme.skyBlue,
+      _MenuItem(AppIcons.download_rounded, 'Downloads', AppTheme.skyBlue,
           () => context.push(AppRoutes.downloads)),
       // ── Subscription management ──────────────────────────────────────
-      _MenuItem(Icons.workspace_premium_rounded, 'Plans', AppTheme.gold,
-          () => context.push(AppRoutes.plans)),
+      _MenuItem(AppIcons.workspace_premium_rounded, 'Plans', AppTheme.gold,
+          () => _openParentGated(context, AppRoutes.plans)),
       _MenuItem(
-        Icons.receipt_long_rounded,
+        AppIcons.receipt_long_rounded,
         isSubscribed ? 'Change Plan' : 'Subscriptions',
         AppTheme.gold,
         () {
-          if (isSubscribed) {
-            context.push(AppRoutes.plans);
-          } else {
-            context.push(AppRoutes.paywall);
-          }
+          _openParentGated(
+            context,
+            isSubscribed ? AppRoutes.plans : AppRoutes.paywall,
+          );
         },
       ),
-      _MenuItem(Icons.receipt_long_rounded, 'Payments', AppTheme.mintGreen,
-          () => context.push(AppRoutes.paymentHistory)),
-      _MenuItem(Icons.devices_rounded, 'Devices', AppTheme.softPurple,
+      _MenuItem(AppIcons.receipt_long_rounded, 'Payments', AppTheme.mintGreen,
+          () => _openParentGated(context, AppRoutes.paymentHistory)),
+      _MenuItem(AppIcons.devices_rounded, 'Devices', AppTheme.softPurple,
           () => context.push(AppRoutes.devices)),
-      _MenuItem(Icons.restore_rounded, 'Restore Purchases', AppTheme.skyBlue,
+      _MenuItem(AppIcons.restore_rounded, 'Restore Purchases', AppTheme.skyBlue,
           () => _showRestoreDialog(context)),
     ];
 
@@ -731,7 +775,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
-              const Icon(Icons.settings_rounded,
+              const AppIcon(AppIcons.settings_rounded,
                   size: 20, color: AppTheme.darkNavy),
               const SizedBox(width: 8),
               Text(
@@ -748,16 +792,10 @@ class _ProfileScreenState extends State<ProfileScreen>
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: AppTheme.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              AppTheme.clayShadow(
-                color: AppTheme.deepNavy.withValues(alpha: 0.08),
-                blur: 16,
-                dy: 6,
-                spread: -3,
-              ).first,
-            ],
+            color: CalmTokens.surfaceCard,
+            borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
+            border: Border.all(color: CalmTokens.line),
+            boxShadow: CalmTokens.cardShadow,
           ),
           child: Column(
             children: [
@@ -767,7 +805,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   Divider(
                     height: 1,
                     indent: 56,
-                    color: AppTheme.charcoal.withValues(alpha: 0.08),
+                    color: CalmTokens.line,
                   ),
               ],
             ],
@@ -840,8 +878,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.logout_rounded,
+                AppIcon(AppIcons.logout_rounded,
                   size: 20,
                   color: AppTheme.playfulRed,
                 ),
@@ -882,7 +919,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(item.icon, size: 20, color: item.color),
+              child: AppIcon(item.icon, size: 20, color: item.color),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -895,8 +932,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
+            AppIcon(AppIcons.chevron_right_rounded,
               size: 22,
               color: AppTheme.charcoal.withValues(alpha: 0.4),
             ),
@@ -916,7 +952,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.restore_rounded, color: AppTheme.gold, size: 24),
+            const AppIcon(AppIcons.restore_rounded, color: AppTheme.gold, size: 24),
             const SizedBox(width: 12),
             Text(
               'Restore Purchases',

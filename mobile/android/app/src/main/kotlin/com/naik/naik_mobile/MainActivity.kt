@@ -1,15 +1,18 @@
 package com.naik.naik_mobile
 
+import android.content.Context
 import android.os.Build
+import android.os.PowerManager
 import android.os.Bundle
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
     private val channelName = "com.naik.naik_mobile/security"
+    private val powerChannelName = "com.naik.naik_mobile/power"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,6 +24,15 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "isDeviceCompromised" -> result.success(isDeviceRooted())
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, powerChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isPowerSaveMode" -> {
+                    val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    result.success(power.isPowerSaveMode)
+                }
                 else -> result.notImplemented()
             }
         }

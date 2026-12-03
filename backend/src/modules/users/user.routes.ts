@@ -5,13 +5,19 @@ import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
 import { auditLog } from '../../middleware/auditLog';
 import { uploadImage } from '../../middleware/upload';
-import { updateProfileSchema, listUsersQuerySchema, updateUserStatusSchema, bulkIdsSchema, bulkStatusSchema, adminResetPasswordSchema, assignRolesSchema } from './user.validation';
+import { updateProfileSchema, selectAvatarSchema, listUsersQuerySchema, updateUserStatusSchema, bulkIdsSchema, bulkStatusSchema, adminResetPasswordSchema, assignRolesSchema } from './user.validation';
 
 const router: Router = Router();
 
 router.get('/profile', authenticate, userController.getProfile);
 router.put('/profile', authenticate, validate(updateProfileSchema), userController.updateProfile);
 router.put('/avatar', authenticate, uploadImage as any, userController.updateAvatar);
+router.put(
+  '/avatar/select',
+  authenticate,
+  validate(selectAvatarSchema),
+  userController.selectAvatar
+);
 router.get('/devices', authenticate, userController.getDevices);
 router.delete('/devices/:id', authenticate, userController.removeDevice);
 

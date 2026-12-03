@@ -1,8 +1,11 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
+import '../../../shared/animations/animated_widgets.dart';
 import '../../../shared/styles.dart';
 import '../domain/auth_state.dart';
 import 'auth_cubit.dart';
@@ -52,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppTheme.sunnyYellow,
+        backgroundColor: Colors.transparent,
         body: Stack(
           children: [
             Positioned(
@@ -73,20 +76,17 @@ class _LoginScreenState extends State<LoginScreen> {
             SafeArea(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  physics: const BouncingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
                     decoration: BoxDecoration(
                       color: AppTheme.offWhite,
                       borderRadius: BorderRadius.circular(32),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.darkNavy.withValues(alpha: 0.18),
-                          blurRadius: 30,
-                          offset: const Offset(0, 14),
-                        ),
-                      ],
+                      boxShadow: CalmTokens.cardShadow,
                     ),
                     child: Form(
                       key: _formKey,
@@ -134,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Sign in to keep watching',
+                                      'Grown-ups: sign in to manage your account',
                                       style: AppStyles.nunito(
                                         fontSize: 14,
                                         color: AppTheme.charcoal,
@@ -157,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             textInputAction: TextInputAction.next,
                             decoration: _inputDecoration(
                               'Enter your username',
-                              icon: Icons.person_outline_rounded,
+                              icon: AppIcons.person_outline_rounded,
                             ),
                             validator: (v) {
                               if (v == null || v.trim().isEmpty) {
@@ -180,13 +180,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             onFieldSubmitted: (_) => _login(),
                             decoration: _inputDecoration(
                               'Enter your password',
-                              icon: Icons.lock_outline_rounded,
+                              icon: AppIcons.lock_outline_rounded,
                             ).copyWith(
                               suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_off_rounded
-                                      : Icons.visibility_rounded,
+                                icon: AppIcon(_obscurePassword
+                                      ? AppIcons.visibility_off_rounded
+                                      : AppIcons.visibility_rounded,
                                   color: AppTheme.silver,
                                 ),
                                 onPressed: () => setState(
@@ -218,41 +217,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           BlocBuilder<AuthCubit, AuthState>(
                             builder: (context, state) {
                               final loading = state is AuthLoginLoading;
-                              return SizedBox(
-                                width: double.infinity,
-                                height: 56,
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.sunnyYellow,
-                                    foregroundColor: AppTheme.deepNavy,
-                                    elevation: 0,
-                                    shadowColor: AppTheme.sunnyYellow.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                  ),
+                              return AnimatedPrimaryButton(
+                                  label: 'Login',
+                                  icon: AppIcons.login_rounded,
+                                  isLoading: loading,
+                                  height: 56,
+                                  borderRadius: 18,
+                                  backgroundColor: CalmTokens.sunshine,
+                                  textColor: CalmTokens.ink,
                                   onPressed: loading ? null : _login,
-                                  child: loading
-                                      ? const SizedBox(
-                                          width: 24,
-                                          height: 24,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: AppTheme.deepNavy,
-                                          ),
-                                        )
-                                      : Text(
-                                          'Login',
-                                          style: AppStyles.baloo2(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w800,
-                                            color: AppTheme.deepNavy,
-                                          ),
-                                        ),
-                                ),
-                              );
+                                );
                             },
                           ),
                           const SizedBox(height: 20),
@@ -336,24 +310,24 @@ class _LoginScreenState extends State<LoginScreen> {
   InputDecoration _inputDecoration(String hint, {IconData? icon}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: AppStyles.nunito(fontSize: 14, color: AppTheme.silver),
+      hintStyle: AppStyles.nunito(fontSize: 14, color: CalmTokens.inkMuted),
       prefixIcon: icon != null
-          ? Icon(icon, color: AppTheme.silver, size: 22)
+          ? AppIcon(icon, color: CalmTokens.inkMuted, size: 22)
           : null,
       filled: true,
-      fillColor: AppTheme.white,
+      fillColor: CalmTokens.surfaceCard,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppTheme.softGrey),
+        borderSide: BorderSide(color: CalmTokens.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppTheme.softGrey),
+        borderSide: BorderSide(color: CalmTokens.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppTheme.skyBlue, width: 2),
+        borderSide: const BorderSide(color: CalmTokens.sky, width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),

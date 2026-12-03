@@ -14,9 +14,10 @@ import {
   Snackbar,
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save } from 'lucide-react';
+import { Save, Film, Trash2, ExternalLink, Eye } from 'lucide-react';
 import api from '../../services/api';
 import PageHeader from '../../components/PageHeader';
+import VideoUpload from '../../components/VideoUpload/VideoUpload';
 import { palette, typography } from '../../theme';
 
 interface SettingValue {
@@ -75,14 +76,44 @@ export default function SettingsPage() {
     mutation.mutate(formValues);
   };
 
+  // A key that exists in no group is one just added in this session (the
+  // intro video id, for example) — that counts as a pending change too.
   const hasChanges = data
     ? Object.entries(formValues).some(([key, value]) => {
         for (const group of Object.values(data)) {
-          if (group[key] && group[key].value !== value) return true;
+          if (group[key]) return group[key].value !== value;
         }
-        return false;
+        return true;
       })
     : false;
+
+  const introValue = (formValues.intro_video_id ?? '').trim();
+  const introIsUrl = /^https?:\/\//i.test(introValue);
+
+  const saveIntroVideo = () => {
+    mutation.mutate({ intro_video_id: introValue });
+  };
+
+  const previewIntroVideo = async () => {
+    if (!introValue) return;
+    if (introIsUrl) {
+      window.open(introValue, '_blank', 'noopener');
+      return;
+    }
+    try {
+      const { data: res } = await api.get(`/media/videos/${introValue}/play`);
+      const url = res?.data?.url as string | undefined;
+      if (url) window.open(url, '_blank', 'noopener');
+      else setSnackbar({ open: true, message: 'No playback URL — is the video finished uploading?', severity: 'error' });
+    } catch (e: any) {
+      const status = e?.response?.status;
+      const message =
+        status === 401 || status === 403
+          ? 'This video is not publicly playable — upload it with visibility "Public".'
+          : 'Preview failed. Check the video id and try again.';
+      setSnackbar({ open: true, message, severity: 'error' });
+    }
+  };
 
   const renderField = (key: string, setting: SettingValue) => {
     const value = formValues[key] ?? setting.value;
@@ -169,10 +200,94 @@ export default function SettingsPage() {
         onAction={handleSave}
       />
 
+      <Paper
+        sx={{
+          p: 3,
+          mb: 3,
+          borderRadius: 2,
+          border: `1px solid ${palette.warmGrayLight}`,
+          bgcolor: 'rgba(37, 99, 235, 0.03)',
+          transition: 'box-shadow 200ms ease',
+          '&:hover': { boxShadow: '0 2px 8px rgba(15, 23, 42, 0.08)' },
+        }}
+      >
+        <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Film size={20} color="#2563eb" />
+          <Typography variant="h6" fontFamily={typography.serif} fontWeight={700}>
+            Intro Video
+          </Typography>
+        </Box>
+        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+          Plays once on a child's very first app open. Devices that are offline, or with no intro set yet,
+          fall back to the video built into the app. Upload with <strong>Public</strong> visibility.
+        </Typography>
+        <Divider sx={{ mb: 2.5 }} />
+
+        <VideoUpload
+          visibility="PUBLIC"
+          hideScopeField
+          onUploaded={({ mediaId }) => handleChange('intro_video_id', mediaId)}
+        />
+
+        <TextField
+          label="Intro video (media ID or URL)"
+          value={introValue}
+          onChange={(e) => handleChange('intro_video_id', e.target.value)}
+          fullWidth
+          size="small"
+          sx={{ mt: 1, mb: 1 }}
+          helperText={
+            introValue
+              ? introIsUrl
+                ? 'Direct link — the app streams it when online.'
+                : 'Media library video — the app gets a fresh playback link on first open.'
+              : 'Empty — the app plays its built-in intro video.'
+          }
+        />
+
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Button
+            variant="contained"
+            startIcon={<Save size={16} />}
+            onClick={saveIntroVideo}
+            disabled={mutation.isPending}
+          >
+            {mutation.isPending ? 'Saving...' : 'Save Intro Video'}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<Eye size={16} />}
+            onClick={previewIntroVideo}
+            disabled={!introValue}
+          >
+            Preview
+          </Button>
+          {introIsUrl && (
+            <Button
+              variant="outlined"
+              startIcon={<ExternalLink size={16} />}
+              onClick={() => window.open(introValue, '_blank', 'noopener')}
+            >
+              Open link
+            </Button>
+          )}
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<Trash2 size={16} />}
+            onClick={() => handleChange('intro_video_id', '')}
+            disabled={!introValue || mutation.isPending}
+          >
+            Clear
+          </Button>
+        </Box>
+      </Paper>
+
       {groupOrder.map((groupKey) => {
         const group = data[groupKey];
         if (!group) return null;
-        const entries = Object.entries(group);
+        // `intro_video_id` has its own card above — don't render it twice.
+        const entries = Object.entries(group).filter(([key]) => key !== 'intro_video_id');
 
         return (
           <Paper

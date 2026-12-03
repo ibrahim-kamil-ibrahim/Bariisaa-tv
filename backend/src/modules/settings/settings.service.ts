@@ -32,10 +32,14 @@ export async function updateSetting(key: string, value: string) {
 }
 
 export async function updateSettings(data: Record<string, string>) {
+  // Upsert (not update) so keys added after the seed — `intro_video_id`, for
+  // example — can be saved from the admin without a re-seed, and a missing key
+  // can never fail the whole batch.
   const updates = Object.entries(data).map(([key, value]) =>
-    prisma.appSetting.update({
+    prisma.appSetting.upsert({
       where: { key },
-      data: { value },
+      update: { value },
+      create: { key, value },
     })
   );
   return prisma.$transaction(updates);

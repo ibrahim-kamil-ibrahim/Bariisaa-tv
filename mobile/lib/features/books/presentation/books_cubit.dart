@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/books_state.dart';
 import '../data/books_repository.dart';
@@ -15,25 +18,49 @@ class BooksCubit extends Cubit<BooksState> {
     try {
       final results = await Future.wait<dynamic>([
         _repository.getCategories(),
-        _repository.getAuthors(limit: 10),
-        _historyRepository.getRecentBooks(limit: 5),
         _repository.getNewReleases(page: 1, limit: 20),
       ]);
       if (isClosed) return;
-      final books = results[3] as List<BookModel>;
+      final books = results[1] as List<BookModel>;
       emit(
         BooksLoaded(
           categories: results[0] as List<CategoryModel>,
-          authors: results[1] as List<AuthorModel>,
-          continueReading: results[2] as List<BookModel>,
           books: books,
           page: 1,
           hasMore: books.length >= 20,
         ),
       );
+      // Optional rails load after the catalogue so a slow authors/history
+      // request can never delay or break the Library.
+      unawaited(_loadOptionalRails());
     } catch (e) {
       if (isClosed) return;
-      emit(BooksError('Failed to load books: $e'));
+      emit(BooksError(mapApiError(e).message));
+    }
+  }
+
+  Future<void> _loadOptionalRails() async {
+    try {
+      final results = await Future.wait<dynamic>([
+        _repository
+            .getAuthors(limit: 10)
+            .catchError((_) => <AuthorModel>[]),
+        _historyRepository
+            .getRecentBooks(limit: 5)
+            .catchError((_) => <BookModel>[]),
+      ]);
+      if (isClosed) return;
+      final current = state;
+      if (current is BooksLoaded) {
+        emit(
+          current.copyWith(
+            authors: results[0] as List<AuthorModel>,
+            continueReading: results[1] as List<BookModel>,
+          ),
+        );
+      }
+    } catch (_) {
+      // Rails are optional: keep the catalogue visible.
     }
   }
 
@@ -43,6 +70,8 @@ class BooksCubit extends Cubit<BooksState> {
     emit(
       current.copyWith(
         selectedCategoryId: categoryId,
+        // Clear the old genre immediately so the UI can show a clean loading state.
+        books: const [],
         isLoadingMore: true,
         page: 1,
         hasMore: true,
@@ -81,14 +110,14 @@ class BooksCubit extends Cubit<BooksState> {
         current.copyWith(
           books: books,
           page: page,
-          hasMore: fetched.isNotEmpty,
+          hasMore: fetched.length >= 20,
           isLoadingMore: false,
         ),
       );
     } catch (e) {
       if (isClosed) return;
       if (reset) {
-        emit(BooksError('Failed to load books: $e'));
+        emit(BooksError(mapApiError(e).message));
       } else {
         emit(current.copyWith(isLoadingMore: false));
       }

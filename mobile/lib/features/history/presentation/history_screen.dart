@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -46,12 +47,12 @@ class _HistoryScreenState extends State<HistoryScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: BariisaaAppBar(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppTheme.skyBlue,
-          unselectedLabelColor: AppTheme.creamText,
+          unselectedLabelColor: AppTheme.darkNavy,
           indicatorColor: AppTheme.skyBlue,
           indicatorWeight: 3,
           tabs: const [
@@ -168,7 +169,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   ) {
     if (books.isEmpty) {
       return EmptyStateWidget(
-        icon: Icons.history,
+        icon: AppIcons.history,
         title: 'No $type history',
         subtitle: 'Start $type books to see them here',
       );
@@ -186,7 +187,7 @@ class _HistoryScreenState extends State<HistoryScreen>
             return Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                icon: const Icon(Icons.delete_sweep, size: 18),
+                icon: const AppIcon(AppIcons.delete_sweep, size: 18),
                 label: const Text('Clear All'),
                 onPressed: onClear,
               ),
@@ -200,7 +201,7 @@ class _HistoryScreenState extends State<HistoryScreen>
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 20),
               color: AppTheme.playfulRed,
-              child: const Icon(Icons.delete, color: AppTheme.white),
+              child: const AppIcon(AppIcons.delete, color: AppTheme.white),
             ),
             onDismissed: (_) =>
                 context.read<HistoryCubit>().deleteItem(book.id, type),
@@ -217,8 +218,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                   placeholder: (_, _) => Container(color: AppTheme.softGrey),
                   errorWidget: (_, _, _) => Container(
                     color: AppTheme.softGrey,
-                    child: const Icon(
-                      Icons.book,
+                    child: const AppIcon(AppIcons.book,
                       size: 24,
                       color: AppTheme.softGrey,
                     ),
@@ -235,7 +235,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                 book.authors.isNotEmpty ? book.authors.first.name : '',
                 maxLines: 1,
               ),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const AppIcon(AppIcons.chevron_right),
               onTap: () {
                 if (type == 'reading') {
                   context.push(AppRoutes.ebookReader, extra: book);

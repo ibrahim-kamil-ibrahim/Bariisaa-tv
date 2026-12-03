@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -9,6 +10,7 @@ import '../../../shared/widgets/shared_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/constants/app_constants.dart';
 import '../presentation/ebook_reader_cubit.dart';
 import '../domain/ebook_reader_state.dart';
@@ -187,14 +189,16 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
         screenKey: 'ebook_reader',
         child: BlocBuilder<EbookReaderCubit, EbookReaderState>(
           builder: (context, state) {
-            if (state is EbookReaderLoading)
+            if (state is EbookReaderLoading) {
               return const LoadingMascot(message: 'Opening book...');
-            if (state is EbookReaderError)
+            }
+            if (state is EbookReaderError) {
               return FunErrorState(
                 message: state.message,
                 onRetry: () =>
                     context.read<EbookReaderCubit>().loadBook(widget.book),
               );
+            }
             if (state is EbookReaderLoaded) return _buildReader(context, state);
             return const SizedBox.shrink();
           },
@@ -206,7 +210,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
   Color _bg(String theme) {
     if (theme == 'dark') return const Color(0xFF1A1A2E);
     if (theme == 'sepia') return const Color(0xFFF5E6CC);
-    return AppTheme.creamBg;
+    return CalmTokens.surface;
   }
 
   Color _text(String theme) {
@@ -345,7 +349,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                           ),
                           child: KidsIconButton(
                             onTap: () => Navigator.pop(context),
-                            child: Icon(Icons.arrow_back, color: textColor),
+                            child: AppIcon(AppIcons.arrow_back, color: textColor),
                           ),
                         ),
                         Expanded(
@@ -373,7 +377,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                               setState(() => _showSettings = false);
                               _fadeController.reverse();
                             },
-                            child: Icon(Icons.close, color: textColor),
+                            child: AppIcon(AppIcons.close, color: textColor),
                           ),
                         ),
                       ],
@@ -575,7 +579,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.tune_rounded, size: 22, color: textColor),
+                  AppIcon(AppIcons.tune_rounded, size: 22, color: textColor),
                   const SizedBox(width: 8),
                   Text(
                     'More',
@@ -678,13 +682,13 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                   vertical: 16,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.creamBg,
+                  color: CalmTokens.surfaceCard,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.softPurple, width: 1.5),
+                  border: Border.all(color: CalmTokens.line),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.text_fields, size: 24, color: AppTheme.skyBlue),
+                    AppIcon(AppIcons.text_fields, size: 24, color: AppTheme.skyBlue),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -696,8 +700,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                         ),
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
+                    const AppIcon(AppIcons.chevron_right_rounded,
                       color: AppTheme.charcoal,
                     ),
                   ],
@@ -716,9 +719,9 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                   vertical: 16,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.creamBg,
+                  color: CalmTokens.surfaceCard,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.softPurple, width: 1.5),
+                  border: Border.all(color: CalmTokens.line),
                 ),
                 child: Row(
                   children: [
@@ -734,8 +737,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                         ),
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
+                    const AppIcon(AppIcons.chevron_right_rounded,
                       color: AppTheme.charcoal,
                     ),
                   ],
@@ -787,14 +789,13 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                   vertical: 16,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.creamBg,
+                  color: CalmTokens.surfaceCard,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.softPurple, width: 1.5),
+                  border: Border.all(color: CalmTokens.line),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.bookmark_add_rounded,
+                    AppIcon(AppIcons.bookmark_add_rounded,
                       size: 24,
                       color: AppTheme.skyBlue,
                     ),
@@ -809,8 +810,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                         ),
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
+                    const AppIcon(AppIcons.chevron_right_rounded,
                       color: AppTheme.charcoal,
                     ),
                   ],
@@ -868,13 +868,13 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppTheme.sunnyYellow
-                          : AppTheme.creamBg,
+                          : CalmTokens.surfaceMuted,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: isSelected
                             ? AppTheme.sunnyYellow
-                            : AppTheme.softPurple,
-                        width: 3,
+                            : CalmTokens.line,
+                        width: 2,
                       ),
                     ),
                     child: Text(
@@ -970,8 +970,7 @@ class _EbookReaderContentState extends State<_EbookReaderContent>
                             AppTheme.softAmber,
                           ),
                           child: const Center(
-                            child: Icon(
-                              Icons.delete_outline,
+                            child: AppIcon(AppIcons.delete_outline,
                               size: 20,
                               color: AppTheme.deepNavy,
                             ),

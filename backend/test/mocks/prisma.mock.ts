@@ -7,6 +7,7 @@ const createMockModel = () => ({
   create: jest.fn(),
   update: jest.fn(),
   updateMany: jest.fn(),
+  upsert: jest.fn(),
   delete: jest.fn(),
   deleteMany: jest.fn(),
   count: jest.fn(),
@@ -18,14 +19,28 @@ export const mockPrisma: any = {
   emailVerification: createMockModel(),
   passwordReset: createMockModel(),
   otpCode: createMockModel(),
+  parentPin: createMockModel(),
+  parentIdentityLink: createMockModel(),
+  parentVerificationToken: createMockModel(),
+  nationalIdAuthRequest: createMockModel(),
+  auditLog: createMockModel(),
   book: createMockModel(),
   mediaFile: createMockModel(),
   subscription: createMockModel(),
+  subscriptionPlan: createMockModel(),
+  payment: createMockModel(),
+  paymentWebhookEvent: createMockModel(),
+  coupon: createMockModel(),
+  couponUsage: createMockModel(),
+  transactionLog: createMockModel(),
+  appSetting: createMockModel(),
   userRole: createMockModel(),
   role: createMockModel(),
   rolePermission: createMockModel(),
   permission: createMockModel(),
-  $transaction: jest.fn((cb: any) => cb(mockPrisma)),
+  $transaction: jest.fn((cb: any) =>
+    typeof cb === 'function' ? cb(mockPrisma) : Promise.all(cb)
+  ),
 };
 
 // Reasonable defaults for lookups that run on happy paths (e.g. login

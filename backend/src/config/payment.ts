@@ -5,15 +5,10 @@ export const stripeConfig = {
   webhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
 };
 
-export const telebirrConfig = {
-  appKey: env.TELEBIRR_APP_KEY || '',
-  appSecret: env.TELEBIRR_APP_SECRET || '',
-  merchantId: env.TELEBIRR_MERCHANT_ID || '',
-  baseUrl: env.TELEBIRR_BASE_URL || '',
-};
-
-export const chapaConfig = {
-  secretKey: env.CHAPA_SECRET_KEY || '',
-  webhookSecret: env.CHAPA_WEBHOOK_SECRET || '',
-  baseUrl: env.CHAPA_BASE_URL,
+export const chechepayConfig = {
+  apiKey: (env.CHECHEPAY_API_KEY || '').trim(),
+  baseUrl: (env.CHECHEPAY_BASE_URL || 'https://dev.chechepay.com/finance/api/v1').replace(/\/+$/, '').trim(),
+  webhookSecret: (env.CHECHEPAY_WEBHOOK_SECRET || '').trim(),
+  currency: (env.CHECHEPAY_CURRENCY || 'ETB').trim().toUpperCase(),
+  timeoutMs: env.CHECHEPAY_TIMEOUT_MS,
 };

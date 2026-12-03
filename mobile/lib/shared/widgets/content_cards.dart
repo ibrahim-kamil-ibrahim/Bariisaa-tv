@@ -1,7 +1,11 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/calm_tokens.dart';
+import '../animations/animated_widgets.dart';
 
 /// ═══════════════════════════════════════════════════════════════
 ///  BARIISAA TV — UNIFIED CONTENT CARD SYSTEM
@@ -57,18 +61,13 @@ class ContentCover extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppTheme.sunnyYellow, AppTheme.skyBlue],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
+            decoration: BoxDecoration(color: CalmTokens.surfaceMuted),
           ),
           if (hasImage)
             CachedNetworkImage(
               imageUrl: url!,
               fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
               memCacheWidth: decodeW,
               memCacheHeight: decodeH,
               maxWidthDiskCache: (decodeW * 1.5).toInt(),
@@ -76,20 +75,14 @@ class ContentCover extends StatelessWidget {
               fadeInDuration: Duration.zero,
               fadeOutDuration: Duration.zero,
               placeholder: (_, _) => const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppTheme.sunnyYellow, AppTheme.skyBlue],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
+                decoration: BoxDecoration(color: CalmTokens.surfaceMuted),
               ),
               errorWidget: (_, _, _) => Center(
-                child: Text(emoji, style: const TextStyle(fontSize: 44)),
+                child: Text(emoji, style: const TextStyle(fontSize: 40)),
               ),
             )
           else
-            Center(child: Text(emoji, style: const TextStyle(fontSize: 44))),
+            Center(child: Text(emoji, style: const TextStyle(fontSize: 40))),
           ...overlays,
         ],
       ),
@@ -127,7 +120,7 @@ class ContentBadge extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.lock_outline_rounded, size: 12, color: AppTheme.gold),
+        const AppIcon(AppIcons.lock_outline_rounded, size: 12, color: AppTheme.gold),
         const SizedBox(width: 4),
         Text(
           'LOCKED',
@@ -161,7 +154,7 @@ class ContentBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: foreground),
+            KidIcon(icon!, size: 12, color: foreground),
             const SizedBox(width: 4),
           ],
           Text(
@@ -211,7 +204,7 @@ class _GoldPill extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: AppTheme.deepPurple),
+            KidIcon(icon, size: 18, color: AppTheme.skyBlue),
             const SizedBox(width: 6),
             Text(
               label,
@@ -236,31 +229,11 @@ class _FavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return AnimatedFavoriteButton(
+      isFavorite: isFavorite,
       onTap: onTap,
-      child: AnimatedScale(
-        scale: isFavorite ? 1.08 : 1.0,
-        duration: const Duration(milliseconds: 180),
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppTheme.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 6,
-              ),
-            ],
-          ),
-          child: Icon(
-            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            size: 22,
-            color: isFavorite ? AppTheme.playfulRed : AppTheme.charcoal,
-          ),
-        ),
-      ),
+      size: 48,
+      semanticsLabel: isFavorite ? 'Remove from favorites' : 'Add to favorites',
     );
   }
 }
@@ -276,20 +249,12 @@ class _TapScale extends StatefulWidget {
 }
 
 class _TapScaleState extends State<_TapScale> {
-  bool _pressed = false;
-
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
+    return AnimatedPressable(
       onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.95 : 1.0,
-        duration: const Duration(milliseconds: 120),
-        child: widget.child,
-      ),
+      pressedScale: 0.95,
+      child: widget.child,
     );
   }
 }
@@ -305,7 +270,7 @@ class _MetaRow extends StatelessWidget {
     return Row(
       children: [
         if (rating > 0) ...[
-          const Icon(Icons.star_rounded, size: 14, color: AppTheme.gold),
+          const AppIcon(AppIcons.star_rounded, size: 14, color: AppTheme.gold),
           const SizedBox(width: 2),
           Text(
             rating.toStringAsFixed(1),
@@ -343,22 +308,15 @@ class _CardShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.offWhite,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AppTheme.skyBlue.withValues(alpha: 0.18),
-          width: 1,
-        ),
-        boxShadow: [
-          AppTheme.clayShadow(
-            color: AppTheme.deepNavy.withValues(alpha: 0.14),
-            blur: 22,
-            dy: 8,
-            spread: -4,
-          ).first,
-        ],
+        color: CalmTokens.surfaceCard,
+        borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
+        border: Border.all(color: CalmTokens.line),
+        boxShadow: CalmTokens.cardShadow,
       ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(24), child: child),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
+        child: child,
+      ),
     );
   }
 }
@@ -377,7 +335,7 @@ class _ProgressBar extends StatelessWidget {
         height: 5,
         child: Stack(
           children: [
-            Container(color: AppTheme.creamText.withValues(alpha: 0.16)),
+            Container(color: AppTheme.darkNavy.withValues(alpha: 0.16)),
             FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: p,
@@ -423,11 +381,14 @@ class EbookCard extends StatelessWidget {
     this.isNew = false,
     this.isFavorite = false,
     this.isLocked = false,
+    this.isDownloaded = false,
     this.onTap,
     this.onRead,
     this.onFavorite,
     this.onDownload,
   });
+
+  final bool isDownloaded;
 
   @override
   Widget build(BuildContext context) {
@@ -459,7 +420,7 @@ class EbookCard extends StatelessWidget {
                       right: 10,
                       bottom: 10,
                       child: _smallCircleAction(
-                        Icons.menu_book_rounded,
+                        AppIcons.menu_book_rounded,
                         onRead!,
                       ),
                     ),
@@ -511,7 +472,7 @@ class EbookCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   _GoldPill(
                     label: 'READ',
-                    icon: Icons.menu_book_rounded,
+                    icon: AppIcons.menu_book_rounded,
                     onPressed: onRead,
                   ),
                 ],
@@ -532,7 +493,7 @@ class EbookCard extends StatelessWidget {
             label: 'PREMIUM',
             background: AppTheme.gold,
             foreground: AppTheme.deepNavy,
-            icon: Icons.workspace_premium_rounded,
+            icon: AppIcons.workspace_premium_rounded,
           ),
         if (isPremium && isNew) const SizedBox(width: 4),
         if (isNew)
@@ -541,6 +502,15 @@ class EbookCard extends StatelessWidget {
             background: AppTheme.white,
             foreground: AppTheme.deepNavy,
           ),
+        if (isDownloaded) ...[
+          if (isPremium || isNew) const SizedBox(width: 4),
+          const ContentBadge(
+            label: 'OFFLINE',
+            background: AppTheme.mintGreen,
+            foreground: AppTheme.white,
+            icon: AppIcons.check_circle_rounded,
+          ),
+        ],
       ],
     );
   }
@@ -561,7 +531,7 @@ class EbookCard extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(icon, size: 22, color: AppTheme.deepNavy),
+        child: KidIcon(icon, size: 22, color: AppTheme.deepNavy),
       ),
     );
   }
@@ -600,11 +570,14 @@ class AudioBookCard extends StatelessWidget {
     this.isNew = false,
     this.isFavorite = false,
     this.isLocked = false,
+    this.isDownloaded = false,
     this.onTap,
     this.onPlay,
     this.onFavorite,
     this.onDownload,
   });
+
+  final bool isDownloaded;
 
   @override
   Widget build(BuildContext context) {
@@ -633,7 +606,7 @@ class AudioBookCard extends StatelessWidget {
                             label: 'PREMIUM',
                             background: AppTheme.gold,
                             foreground: AppTheme.deepNavy,
-                            icon: Icons.workspace_premium_rounded,
+                            icon: AppIcons.workspace_premium_rounded,
                           ),
                         if (isPremium && isNew) const SizedBox(width: 4),
                         if (isNew)
@@ -642,6 +615,15 @@ class AudioBookCard extends StatelessWidget {
                             background: AppTheme.white,
                             foreground: AppTheme.deepNavy,
                           ),
+                        if (isDownloaded) ...[
+                          if (isPremium || isNew) const SizedBox(width: 4),
+                          const ContentBadge(
+                            label: 'OFFLINE',
+                            background: AppTheme.mintGreen,
+                            foreground: AppTheme.white,
+                            icon: AppIcons.check_circle_rounded,
+                          ),
+                        ],
                         if (isLocked)
                           ContentBadge._lock(context),
                       ],
@@ -661,7 +643,7 @@ class AudioBookCard extends StatelessWidget {
                       bottom: 10,
                       child: _GoldPill(
                         label: 'PLAY',
-                        icon: Icons.play_arrow_rounded,
+                        icon: AppIcons.play_arrow_rounded,
                         onPressed: onPlay,
                       ),
                     ),
@@ -707,7 +689,7 @@ class AudioBookCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   _GoldPill(
                     label: 'PLAY',
-                    icon: Icons.play_arrow_rounded,
+                    icon: AppIcons.play_arrow_rounded,
                     onPressed: onPlay,
                   ),
                 ],
@@ -732,6 +714,7 @@ class StoryCard extends StatelessWidget {
   final int? durationSeconds;
   final bool isFavorite;
   final bool isLocked;
+  final bool isDownloaded;
   final VoidCallback? onTap;
   final VoidCallback? onPlay;
   final VoidCallback? onFavorite;
@@ -746,6 +729,7 @@ class StoryCard extends StatelessWidget {
     this.durationSeconds,
     this.isFavorite = false,
     this.isLocked = false,
+    this.isDownloaded = false,
     this.onTap,
     this.onPlay,
     this.onFavorite,
@@ -770,10 +754,35 @@ class StoryCard extends StatelessWidget {
                     Positioned(
                       top: 8,
                       left: 8,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ContentBadge(
+                            label: category!,
+                            background: AppTheme.deepNavy.withValues(alpha: 0.7),
+                            foreground: AppTheme.white,
+                          ),
+                          if (isDownloaded) ...[
+                            const SizedBox(width: 4),
+                            const ContentBadge(
+                              label: 'OFFLINE',
+                              background: AppTheme.mintGreen,
+                              foreground: AppTheme.white,
+                              icon: AppIcons.check_circle_rounded,
+                            ),
+                          ],
+                        ],
+                      ),
+                    )
+                  else if (isDownloaded)
+                    const Positioned(
+                      top: 8,
+                      left: 8,
                       child: ContentBadge(
-                        label: category!,
-                        background: AppTheme.deepNavy.withValues(alpha: 0.7),
+                        label: 'OFFLINE',
+                        background: AppTheme.mintGreen,
                         foreground: AppTheme.white,
+                        icon: AppIcons.check_circle_rounded,
                       ),
                     ),
                   Positioned(
@@ -797,7 +806,7 @@ class StoryCard extends StatelessWidget {
                       bottom: 10,
                       child: _GoldPill(
                         label: 'PLAY',
-                        icon: Icons.play_arrow_rounded,
+                        icon: AppIcons.play_arrow_rounded,
                         onPressed: onPlay,
                       ),
                     ),
@@ -899,11 +908,14 @@ class MusicCard extends StatelessWidget {
     this.durationSeconds,
     this.isFavorite = false,
     this.isLocked = false,
+    this.isDownloaded = false,
     this.onTap,
     this.onPlay,
     this.onFavorite,
     this.onDownload,
   });
+
+  final bool isDownloaded;
 
   @override
   Widget build(BuildContext context) {
@@ -934,7 +946,7 @@ class MusicCard extends StatelessWidget {
                       bottom: 10,
                       child: _GoldPill(
                         label: 'PLAY',
-                        icon: Icons.play_arrow_rounded,
+                        icon: AppIcons.play_arrow_rounded,
                         onPressed: onPlay,
                       ),
                     ),
@@ -1041,13 +1053,12 @@ class CategoryCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
-            AppTheme.clayShadow(
-              color: AppTheme.deepNavy.withValues(alpha: 0.3),
-              blur: 20,
-              dy: 8,
-              spread: -4,
-            ).first,
-          ],
+            BoxShadow(
+              color: CalmTokens.ink.withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+            ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
@@ -1160,18 +1171,12 @@ class FeaturedContentCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
-            AppTheme.clayShadow(
-              color: AppTheme.deepNavy.withValues(alpha: 0.35),
-              blur: 24,
-              dy: 10,
-              spread: -5,
-            ).first,
             BoxShadow(
-              color: AppTheme.gold.withValues(alpha: 0.15),
-              blurRadius: 30,
-              spreadRadius: -2,
+              color: CalmTokens.ink.withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-          ],
+            ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
@@ -1204,7 +1209,7 @@ class FeaturedContentCard extends StatelessWidget {
                         label: 'PREMIUM',
                         background: AppTheme.gold,
                         foreground: AppTheme.deepNavy,
-                        icon: Icons.workspace_premium_rounded,
+                        icon: AppIcons.workspace_premium_rounded,
                       ),
                     if (isPremium && isNew) const SizedBox(width: 6),
                     if (isNew)
@@ -1273,8 +1278,7 @@ class FeaturedContentCard extends StatelessWidget {
                     Row(
                       children: [
                         if (rating > 0) ...[
-                          const Icon(
-                            Icons.star_rounded,
+                          const AppIcon(AppIcons.star_rounded,
                             size: 16,
                             color: AppTheme.gold,
                           ),
@@ -1320,10 +1324,9 @@ class FeaturedContentCard extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    isAudio
-                                        ? Icons.play_arrow_rounded
-                                        : Icons.menu_book_rounded,
+                                  KidIcon(isAudio
+                                        ? AppIcons.play_arrow_rounded
+                                        : AppIcons.menu_book_rounded,
                                     size: 18,
                                     color: AppTheme.deepNavy,
                                   ),
@@ -1445,10 +1448,9 @@ class ContinueCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const Spacer(),
-                      Icon(
-                        isAudio
-                            ? Icons.play_arrow_rounded
-                            : Icons.arrow_forward_rounded,
+                      KidIcon(isAudio
+                            ? AppIcons.play_arrow_rounded
+                            : AppIcons.arrow_forward_rounded,
                         size: 16,
                         color: AppTheme.gold,
                       ),

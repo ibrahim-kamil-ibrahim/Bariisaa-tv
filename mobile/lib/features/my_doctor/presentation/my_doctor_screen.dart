@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/calm_widgets.dart';
 import '../../../shared/widgets/shared_widgets.dart';
-import '../../../shared/widgets/app_background.dart';
 import '../presentation/my_doctor_cubit.dart';
 import '../domain/my_doctor_state.dart';
 
@@ -26,14 +24,15 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: BariisaaAppBar(
+        calm: true,
         title: 'My Doctor',
       ),
       body: BlocBuilder<MyDoctorCubit, MyDoctorState>(
           builder: (context, state) {
             if (state is MyDoctorLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return const LoadingMascot(message: 'Loading your doctor...');
             }
             if (state is MyDoctorError) {
               return FunErrorState(
@@ -52,7 +51,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
               }
               return _buildContent(state);
             }
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingMascot(message: 'Loading...');
           },
       ),
       bottomNavigationBar: const MainBottomNav(currentIndex: -1),
@@ -71,7 +70,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
             _buildQuickActions(),
             const SizedBox(height: 24),
             if (state.healthTips.isNotEmpty) ...[
-              const BadgedSectionHeader(emoji: '🔥', title: 'Top Tips'),
+              const CalmSectionHeader(title: 'Top Tips'),
               ...state.healthTips.map((tip) {
                 final title = tip['title'] as String? ?? 'Health Tip';
                 final emoji =
@@ -84,7 +83,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
               const SizedBox(height: 24),
             ],
             if (state.doctors.isNotEmpty) ...[
-              const BadgedSectionHeader(emoji: '✨', title: 'Doctors'),
+              const CalmSectionHeader(title: 'Doctors'),
               SizedBox(
                 height: 160,
                 child: ListView.separated(
@@ -116,7 +115,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
               style: AppStyles.nunito(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.creamText,
+                color: AppTheme.darkNavy,
               ),
             ),
           ),
@@ -159,7 +158,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
             style: AppStyles.nunito(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppTheme.creamText,
+              color: AppTheme.darkNavy,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -171,7 +170,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
               style: AppStyles.nunito(
                 fontSize: 10,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.softWhite,
+                color: AppTheme.white,
               ),
             ),
           ],
@@ -180,7 +179,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
               margin: const EdgeInsets.only(top: 4),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: AppTheme.cardPurple,
+                color: AppTheme.offWhite,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
@@ -188,7 +187,7 @@ class _MyDoctorScreenState extends State<MyDoctorScreen> {
                 style: AppStyles.nunito(
                   fontSize: 8,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.softWhite,
+                  color: AppTheme.white,
                 ),
               ),
             ),

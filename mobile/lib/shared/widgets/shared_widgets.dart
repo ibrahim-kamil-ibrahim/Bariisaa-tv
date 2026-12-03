@@ -1,3 +1,7 @@
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
+import 'package:naik_mobile/shared/icons/app_icons.dart';
+import 'package:naik_mobile/shared/icons/nav_3d_icons.dart';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,10 +11,17 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/navigation/app_router.dart';
 import '../../core/theme/app_theme.dart';
-import '../../features/auth/domain/auth_state.dart';
+import '../../core/theme/calm_tokens.dart';
+import '../../core/theme/kids_design_tokens.dart';
+import '../animations/kids_motion.dart';
+import '../animations/animated_widgets.dart';
 import '../../features/auth/presentation/auth_cubit.dart';
 import '../../features/profile/domain/profile_state.dart';
 import '../../features/profile/presentation/profile_cubit.dart';
+import '../../features/audio_player/presentation/audio_player_cubit.dart';
+import '../../features/audio_player/domain/audio_player_state.dart';
+import '../../features/music/presentation/music_player_cubit.dart';
+import '../../features/music/presentation/music_player_state.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  EXISTING SHIMMER WIDGETS (kept for loading states)
@@ -22,7 +33,7 @@ class _FallbackTicker implements TickerProvider {
 }
 
 class ShimmerTickerHolder extends StatefulWidget {
-  const ShimmerTickerHolder();
+  const ShimmerTickerHolder({super.key});
 
   @override
   State<ShimmerTickerHolder> createState() => ShimmerTickerHolderState();
@@ -423,60 +434,43 @@ class BigTapButton extends StatefulWidget {
   State<BigTapButton> createState() => _BigTapButtonState();
 }
 
-class _BigTapButtonState extends State<BigTapButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 120),
-    );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.93,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
+class _BigTapButtonState extends State<BigTapButton> {
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => widget.onPressed != null ? _controller.forward() : null,
-      onTapUp: (_) {
-        if (widget.onPressed != null) {
-          _controller.reverse();
-          widget.onPressed!();
-        }
-      },
-      onTapCancel: () => _controller.reverse(),
-      child: AnimatedBuilder(
-        animation: _scaleAnimation,
-        builder: (context, child) => Transform.scale(
-          scale: _scaleAnimation.value,
-          child: Container(
-            height: widget.height,
-            padding: widget.padding,
-            decoration: AppTheme.funButtonDecoration(
-              widget.onPressed != null ? widget.color : AppTheme.softGrey,
-            ),
-            child: FittedBox(fit: BoxFit.scaleDown, child: widget.child),
-          ),
+    return AnimatedPressable(
+      onTap: widget.onPressed,
+      pressedScale: 0.94,
+      child: Container(
+        height: widget.height,
+        padding: widget.padding,
+        decoration: AppTheme.funButtonDecoration(
+          widget.onPressed != null ? widget.color : AppTheme.softGrey,
         ),
+        child: FittedBox(fit: BoxFit.scaleDown, child: widget.child),
       ),
     );
   }
 }
 
 // ── BOOK CARD (Kids version) ───────────────────────────────────
+class _CoverPlaceholder extends StatelessWidget {
+  final bool isAudio;
+  const _CoverPlaceholder({required this.isAudio});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: CalmTokens.surfaceMuted,
+      child: Center(
+        child: KidIcon(isAudio ? KidIcons.headphones_rounded : KidIcons.auto_stories_rounded,
+          size: 40,
+          color: CalmTokens.inkFaint,
+        ),
+      ),
+    );
+  }
+}
+
 class KidsBookCard extends StatelessWidget {
   final String title;
   final String? coverUrl;
@@ -485,6 +479,7 @@ class KidsBookCard extends StatelessWidget {
   final double? progress;
   final VoidCallback onTap;
   final bool isAudio;
+  final bool isDownloaded;
 
   const KidsBookCard({
     super.key,
@@ -495,11 +490,12 @@ class KidsBookCard extends StatelessWidget {
     this.progress,
     required this.onTap,
     this.isAudio = false,
+    this.isDownloaded = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return AnimatedPressable(
       onTap: onTap,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -515,48 +511,30 @@ class KidsBookCard extends StatelessWidget {
                     width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.textShadow,
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      boxShadow: CalmTokens.cardShadow,
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          CachedNetworkImage(
-                            imageUrl: coverUrl != null ? AppConstants.resolveUrl(coverUrl!) : '',
-                            fit: BoxFit.cover,
-                            memCacheWidth: w.toInt(),
-                            memCacheHeight: (w * 1.5).toInt(),
-                            maxWidthDiskCache: (w * 2).toInt(),
-                            fadeInDuration: Duration.zero,
-                            fadeOutDuration: Duration.zero,
-                            placeholder: (_, _) => Container(
-                              color: AppTheme.textMuted,
-                              child: Center(
-                                child: Icon(
-                                  Icons.auto_stories,
-                                  size: 48,
-                                  color: AppTheme.textMuted,
-                                ),
-                              ),
-                            ),
-                            errorWidget: (_, _, _) => Container(
-                              color: AppTheme.textMuted,
-                              child: Center(
-                                child: Icon(
-                                  Icons.auto_stories,
-                                  size: 48,
-                                  color: AppTheme.textMuted,
-                                ),
-                              ),
-                            ),
-                          ),
+                          if (coverUrl != null && coverUrl!.trim().isNotEmpty)
+                            CachedNetworkImage(
+                              imageUrl: AppConstants.resolveUrl(coverUrl!),
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              memCacheWidth: w.toInt(),
+                              memCacheHeight: (w * 1.5).toInt(),
+                              maxWidthDiskCache: (w * 2).toInt(),
+                              fadeInDuration: Duration.zero,
+                              fadeOutDuration: Duration.zero,
+                              placeholder: (_, _) =>
+                                  _CoverPlaceholder(isAudio: isAudio),
+                              errorWidget: (_, _, _) =>
+                                  _CoverPlaceholder(isAudio: isAudio),
+                            )
+                          else
+                            _CoverPlaceholder(isAudio: isAudio),
                           if (isAudio)
                             Positioned(
                               top: 8,
@@ -573,10 +551,32 @@ class KidsBookCard extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                                child: const Icon(
-                                  Icons.headphones,
+                                child: const KidIcon(KidIcons.headphones,
                                   size: 20,
                                   color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          if (isDownloaded)
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              child: Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.mintGreen,
+                                  shape: BoxShape.circle,
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Colors.black26,
+                                      blurRadius: 4,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const KidIcon(KidIcons.download_done_rounded,
+                                  size: 16,
+                                  color: AppTheme.white,
                                 ),
                               ),
                             ),
@@ -600,7 +600,7 @@ class KidsBookCard extends StatelessWidget {
                                   widthFactor: progress!.clamp(0.0, 1.0),
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: AppTheme.freshGreen,
+                                      color: AppTheme.mintGreen,
                                       borderRadius: const BorderRadius.vertical(
                                         bottom: Radius.circular(20),
                                       ),
@@ -645,18 +645,21 @@ class KidsBookCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
-                        if (rating != null) ...[
+                        if (rating != null && rating! > 0) ...[
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              ...List.generate(
-                                5,
-                                (i) => Icon(
-                                  i < rating!.round()
-                                      ? Icons.star_rounded
-                                      : Icons.star_outline,
-                                  size: 14,
-                                  color: AppTheme.sunnyYellow,
+                              const KidIcon(KidIcons.star_rounded,
+                                size: 14,
+                                color: CalmTokens.sunshine,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                rating!.toStringAsFixed(1),
+                                style: AppStyles.nunito(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: CalmTokens.inkMuted,
                                 ),
                               ),
                             ],
@@ -718,16 +721,14 @@ class BookListTile extends StatelessWidget {
                   fadeOutDuration: Duration.zero,
                   placeholder: (context, url) => Container(
                     color: AppTheme.textMuted,
-                    child: const Icon(
-                      Icons.auto_stories,
+                    child: const KidIcon(KidIcons.auto_stories,
                       size: 32,
                       color: AppTheme.white,
                     ),
                   ),
                   errorWidget: (context, url, error) => Container(
                     color: AppTheme.textMuted,
-                    child: const Icon(
-                      Icons.auto_stories,
+                    child: const KidIcon(KidIcons.auto_stories,
                       size: 32,
                       color: AppTheme.white,
                     ),
@@ -772,10 +773,9 @@ class BookListTile extends StatelessWidget {
                       if (rating != null) ...[
                         ...List.generate(
                           5,
-                          (i) => Icon(
-                            i < rating!.round()
-                                ? Icons.star_rounded
-                                : Icons.star_outline,
+                          (i) => KidIcon(i < rating!.round()
+                                ? KidIcons.star_rounded
+                                : KidIcons.star_outline,
                             size: 14,
                             color: AppTheme.sunnyYellow,
                           ),
@@ -795,8 +795,7 @@ class BookListTile extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.headphones,
+                              const KidIcon(KidIcons.headphones,
                                 size: 12,
                                 color: AppTheme.textSecondary,
                               ),
@@ -818,7 +817,7 @@ class BookListTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: AppTheme.softGrey),
+            const KidIcon(KidIcons.chevron_right_rounded, color: AppTheme.softGrey),
           ],
         ),
       ),
@@ -857,7 +856,7 @@ class CategoryBlob extends StatelessWidget {
             child: Center(
               child: emoji != null
                   ? Text(emoji!, style: const TextStyle(fontSize: 32))
-                  : Icon(icon, size: 34, color: AppTheme.white),
+                  : KidIcon(icon!, size: 34, color: AppTheme.white),
             ),
           ),
           const SizedBox(height: 8),
@@ -909,7 +908,7 @@ class FunSectionHeader extends StatelessWidget {
               color: iconColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 22, color: iconColor),
+            child: KidIcon(icon, size: 22, color: iconColor),
           ),
           const SizedBox(width: 12),
           Text(
@@ -945,8 +944,7 @@ class FunSectionHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(
-                      Icons.arrow_forward_ios,
+                    const KidIcon(KidIcons.arrow_forward_ios,
                       size: 12,
                       color: AppTheme.skyBlue,
                     ),
@@ -963,6 +961,7 @@ class FunSectionHeader extends StatelessWidget {
 // ── FUN EMPTY STATE ────────────────────────────────────────────
 class FunEmptyState extends StatelessWidget {
   final String emoji;
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final Widget? action;
@@ -970,6 +969,7 @@ class FunEmptyState extends StatelessWidget {
   const FunEmptyState({
     super.key,
     this.emoji = '📭',
+    this.icon,
     required this.title,
     this.subtitle,
     this.action,
@@ -983,14 +983,25 @@ class FunEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 72)),
-            const SizedBox(height: 16),
+            Container(
+              width: 84,
+              height: 84,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: CalmTokens.surfaceMuted,
+                shape: BoxShape.circle,
+              ),
+              child: icon != null
+                  ? KidIcon(icon!, size: 36, color: CalmTokens.inkMuted)
+                  : Text(emoji, style: const TextStyle(fontSize: 38)),
+            ),
+            const SizedBox(height: 18),
             Text(
               title,
               style: AppStyles.baloo2(
-                fontSize: 28,
+                fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.darkNavy,
+                color: CalmTokens.ink,
               ),
               textAlign: TextAlign.center,
             ),
@@ -999,9 +1010,10 @@ class FunEmptyState extends StatelessWidget {
               Text(
                 subtitle!,
                 style: AppStyles.nunito(
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.darkNavy,
+                  color: CalmTokens.inkMuted,
+                  height: 1.35,
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 3,
@@ -1009,22 +1021,6 @@ class FunEmptyState extends StatelessWidget {
               ),
             ],
             if (action != null) ...[const SizedBox(height: 24), action!],
-            if (action == null && subtitle == null) ...[
-              const SizedBox(height: 20),
-              BigTapButton(
-                onPressed: () {},
-                color: AppTheme.white,
-                height: 48,
-                child: Text(
-                  'Tell a grown-up to add more',
-                  style: AppStyles.nunito(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.darkNavy,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -1036,13 +1032,11 @@ class FunEmptyState extends StatelessWidget {
 class FunErrorState extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
-  final bool showLoginButton;
 
   const FunErrorState({
     super.key,
     required this.message,
     this.onRetry,
-    this.showLoginButton = false,
   });
 
   @override
@@ -1053,14 +1047,26 @@ class FunErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('😅', style: TextStyle(fontSize: 72)),
-            const SizedBox(height: 12),
+            Container(
+              width: 84,
+              height: 84,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: CalmTokens.surfaceMuted,
+                shape: BoxShape.circle,
+              ),
+              child: const KidIcon(KidIcons.wifi_off_rounded,
+                size: 36,
+                color: CalmTokens.inkMuted,
+              ),
+            ),
+            const SizedBox(height: 18),
             Text(
-              'Oops!',
+              'Something went wrong',
               style: AppStyles.baloo2(
-                fontSize: 28,
+                fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.darkNavy,
+                color: CalmTokens.ink,
               ),
               textAlign: TextAlign.center,
             ),
@@ -1068,9 +1074,10 @@ class FunErrorState extends StatelessWidget {
             Text(
               message,
               style: AppStyles.nunito(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.darkNavy,
+                color: CalmTokens.inkMuted,
+                height: 1.35,
               ),
               textAlign: TextAlign.center,
               maxLines: 4,
@@ -1078,30 +1085,11 @@ class FunErrorState extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (onRetry != null)
-              BigTapButton(
-                onPressed: onRetry,
-                color: AppTheme.sunnyYellow,
+              AnimatedPrimaryButton(
+                label: 'Try again',
+                icon: KidIcons.refresh_rounded,
                 height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.refresh,
-                      size: 22,
-                      color: AppTheme.darkNavy,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      "Let's try again!",
-                      style: AppStyles.nunito(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.darkNavy,
-                      ),
-                    ),
-                  ],
-                ),
+                onPressed: onRetry,
               ),
           ],
         ),
@@ -1214,155 +1202,6 @@ class ProgressBadge extends StatelessWidget {
   }
 }
 
-// ── PARENT GATE ────────────────────────────────────────────────
-class ParentGate extends StatefulWidget {
-  final Widget child;
-  final String gateTitle;
-  final String gateSubtitle;
-
-  const ParentGate({
-    super.key,
-    required this.child,
-    this.gateTitle = 'Parents Only',
-    this.gateSubtitle = 'Ask a grown-up to help you access this section',
-  });
-
-  @override
-  State<ParentGate> createState() => _ParentGateState();
-}
-
-class _ParentGateState extends State<ParentGate>
-    with SingleTickerProviderStateMixin {
-  bool _unlocked = false;
-  int _mathAnswer = 0;
-  int _mathCorrectAnswer = 0;
-  final _answerController = TextEditingController();
-  String? _mathError;
-
-  @override
-  void initState() {
-    super.initState();
-    _generateMathQuestion();
-  }
-
-  void _generateMathQuestion() {
-    final a = DateTime.now().millisecondsSinceEpoch % 10 + 3;
-    final b = DateTime.now().millisecondsSinceEpoch % 8 + 2;
-    _mathAnswer = a + b;
-    _mathCorrectAnswer = _mathAnswer;
-    _answerController.clear();
-    _mathError = null;
-  }
-
-  bool verify(String text) {
-    final answer = int.tryParse(text.trim());
-    if (answer == null) return false;
-    return answer == _mathCorrectAnswer;
-  }
-
-  @override
-  void dispose() {
-    _answerController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_unlocked) return widget.child;
-
-    final bVal = (DateTime.now().millisecondsSinceEpoch % 8 + 2).toInt();
-    final aVal = _mathCorrectAnswer - bVal;
-
-    return Theme(
-      data: AppTheme.parentTheme(),
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Parents Only')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: AppTheme.parentMuted.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.lock_outline,
-                    size: 48,
-                    color: AppTheme.parentText,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  widget.gateTitle,
-                  style: AppStyles.nunito(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.parentText,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  widget.gateSubtitle,
-                  style: AppStyles.nunito(
-                    fontSize: 16,
-                    color: AppTheme.parentMuted,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                Text(
-                  'What is $aVal + $bVal?',
-                  style: AppStyles.nunito(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.parentText,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _answerController,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    hintText: 'Answer',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    errorText: _mathError,
-                  ),
-                  textAlign: TextAlign.center,
-                  style: AppStyles.nunito(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    if (verify(_answerController.text)) {
-                      setState(() => _unlocked = true);
-                    } else {
-                      setState(() {
-                        _mathError = 'Wrong answer, try again';
-                        _generateMathQuestion();
-                      });
-                    }
-                  },
-                  child: const Text('Unlock'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ── SHELF ROW (horizontal scrollable shelf) ────────────────────
 class ShelfRow extends StatelessWidget {
   final List<Widget> children;
@@ -1415,7 +1254,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FunSectionHeader(
-      icon: Icons.auto_stories,
+      icon: KidIcons.auto_stories,
       title: title,
       onSeeAll: onSeeAll,
       iconColor: AppTheme.skyBlue,
@@ -1436,26 +1275,10 @@ class EmptyStateWidget extends StatelessWidget {
     this.action,
   });
 
-  static String _iconToEmoji(IconData i) {
-    if (i == Icons.category) return '📚';
-    if (i == Icons.search_off) return '🔍';
-    if (i == Icons.favorite) return '💛';
-    if (i == Icons.favorite_outline) return '💛';
-    if (i == Icons.favorite_border) return '💛';
-    if (i == Icons.history) return '📖';
-    if (i == Icons.download_outlined) return '📥';
-    if (i == Icons.notifications) return '🔔';
-    if (i == Icons.notifications_none) return '🔔';
-    if (i == Icons.bookmark_border) return '🔖';
-    if (i == Icons.error_outline) return '😅';
-    if (i == Icons.store) return '📚';
-    return '📭';
-  }
-
   @override
   Widget build(BuildContext context) {
     return FunEmptyState(
-      emoji: _iconToEmoji(icon),
+      icon: icon,
       title: title,
       subtitle: subtitle,
       action: action,
@@ -1479,26 +1302,45 @@ class ErrorStateWidget extends StatelessWidget {
 // ── MINI PLAYER ────────────────────────────────────────────────
 class KidsMiniPlayer extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final String? coverUrl;
   final bool isPlaying;
+  final Duration position;
+  final Duration duration;
   final VoidCallback onTap;
   final VoidCallback onPlayPause;
+  final VoidCallback? onNext;
+  final VoidCallback? onClose;
 
   const KidsMiniPlayer({
     super.key,
     required this.title,
+    this.subtitle,
     this.coverUrl,
     required this.isPlaying,
+    this.position = Duration.zero,
+    this.duration = Duration.zero,
     required this.onTap,
     required this.onPlayPause,
+    this.onNext,
+    this.onClose,
   });
+
+  String _formatDuration(Duration d) {
+    final minutes = d.inMinutes;
+    final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final progress = (duration.inMilliseconds > 0)
+        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: AppTheme.white,
           boxShadow: [
@@ -1510,346 +1352,202 @@ class KidsMiniPlayer extends StatelessWidget {
           ],
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 6)],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: CachedNetworkImage(
-                    imageUrl: coverUrl != null ? AppConstants.resolveUrl(coverUrl!) : '',
-                    fit: BoxFit.cover,
-                    memCacheWidth: 52,
-                    memCacheHeight: 52,
-                    maxWidthDiskCache: 78,
-                    fadeInDuration: Duration.zero,
-                    fadeOutDuration: Duration.zero,
-                    placeholder: (_, _) => Container(color: Colors.white24),
-                    errorWidget: (_, _, _) => Container(
-                      color: Colors.white24,
-                      child: const Icon(
-                        Icons.auto_stories,
-                        size: 28,
-                        color: Colors.white54,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppStyles.nunito(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.darkNavy,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: onPlayPause,
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppTheme.sunnyYellow,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isPlaying ? Icons.pause : Icons.play_arrow,
-                    size: 34,
-                    color: AppTheme.deepNavy,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  CLAYMORPHISM BUILDING BLOCKS (Kidtopia style)
-// ═══════════════════════════════════════════════════════════════
-
-// ── CLAY GRADIENT BACKGROUND ───────────────────────────────────
-class ClayBackground extends StatelessWidget {
-  final Widget child;
-  final bool hero;
-  const ClayBackground({super.key, required this.child, this.hero = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: hero
-            ? AppTheme.heroGradient()
-            : AppTheme.backgroundGradient(),
-      ),
-      child: child,
-    );
-  }
-}
-
-// ── CLAY HERO HEADER (Kidtopia gradient hero) ──────────────────
-class ClayHeroHeader extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final String emoji;
-  const ClayHeroHeader({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.emoji = '🦁',
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-      decoration: BoxDecoration(
-        gradient: AppTheme.heroGradient(),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: AppTheme.white.withValues(alpha: 0.22),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.white.withValues(alpha: 0.15),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Text(emoji, style: const TextStyle(fontSize: 34)),
+            // Top Progress Bar
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 3.5,
+                backgroundColor: AppTheme.sunnyYellow.withValues(alpha: 0.25),
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(AppTheme.skyBlue),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppStyles.baloo2(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.white,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: AppStyles.nunito(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.white.withValues(alpha: 0.85),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    // Artwork / thumbnail
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: CachedNetworkImage(
+                          imageUrl: coverUrl != null
+                              ? AppConstants.resolveUrl(coverUrl!)
+                              : '',
+                          fit: BoxFit.cover,
+                          memCacheWidth: 96,
+                          memCacheHeight: 96,
+                          fadeInDuration: Duration.zero,
+                          fadeOutDuration: Duration.zero,
+                          placeholder: (_, _) => Container(
+                            color: AppTheme.sunnyYellow.withValues(alpha: 0.3),
+                          ),
+                          errorWidget: (_, _, _) => Container(
+                            color: AppTheme.sunnyYellow.withValues(alpha: 0.3),
+                            child: const KidIcon(KidIcons.music_note_rounded,
+                              size: 26,
+                              color: AppTheme.darkNavy,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    // Title, artist, and playback time
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            style: AppStyles.baloo2(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.darkNavy,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                                Flexible(
+                                  child: Text(
+                                    subtitle!,
+                                    style: AppStyles.nunito(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.charcoal,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  width: 3,
+                                  height: 3,
+                                  decoration: const BoxDecoration(
+                                    color: AppTheme.silver,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              // Real-time music position / duration badge
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppTheme.skyBlue.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  duration.inSeconds > 0
+                                      ? '${_formatDuration(position)} / ${_formatDuration(duration)}'
+                                      : _formatDuration(position),
+                                  style: AppStyles.nunito(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.skyBlue,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    // Next track button (if playlist has tracks)
+                    if (onNext != null)
+                      GestureDetector(
+                        onTap: onNext,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          margin: const EdgeInsets.only(right: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.darkNavy.withValues(alpha: 0.06),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const KidIcon(KidIcons.skip_next_rounded,
+                            size: 22,
+                            color: AppTheme.darkNavy,
+                          ),
+                        ),
+                      ),
+                    // Play / Pause button
+                    GestureDetector(
+                      onTap: onPlayPause,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppTheme.sunnyYellow,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.textShadow,
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: KidIcon(isPlaying
+                              ? KidIcons.pause_rounded
+                              : KidIcons.play_arrow_rounded,
+                          size: 28,
+                          color: AppTheme.deepNavy,
+                        ),
+                      ),
+                    ),
+                    // Close / Stop button
+                    if (onClose != null)
+                      GestureDetector(
+                        onTap: onClose,
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          margin: const EdgeInsets.only(left: 4),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                          ),
+                          child: const KidIcon(KidIcons.close_rounded,
+                            size: 18,
+                            color: AppTheme.silver,
+                          ),
+                        ),
+                      ),
                   ],
-                ],
+                ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── CLAY CARD (soft clay shadow container) ─────────────────────
-class ClayCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final VoidCallback? onTap;
-  const ClayCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: padding,
-        decoration: AppTheme.cardDecoration(),
-        child: child,
-      ),
-    );
-  }
-}
-
-// ── PILL SEARCH BAR (claymorphism) ─────────────────────────────
-class PillSearchBar extends StatelessWidget {
-  final TextEditingController controller;
-  final String hintText;
-  final ValueChanged<String>? onSubmitted;
-  final VoidCallback? onClear;
-  final ValueChanged<String>? onChanged;
-  const PillSearchBar({
-    super.key,
-    required this.controller,
-    this.hintText = 'Search...',
-    this.onSubmitted,
-    this.onClear,
-    this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: AppTheme.cardDecoration(),
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: AppStyles.nunito(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.textMuted,
-          ),
-          prefixIcon: const Padding(
-            padding: EdgeInsets.all(14),
-            child: Text('🔍', style: TextStyle(fontSize: 20)),
-          ),
-          suffixIcon: controller.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(
-                    Icons.close,
-                    size: 20,
-                    color: AppTheme.textMuted,
-                  ),
-                  onPressed: onClear,
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        ),
-      ),
-    );
-  }
-}
-
-// ── BADGED SECTION HEADER (🔥 Top / ✨ New) ─────────────────────
-class BadgedSectionHeader extends StatelessWidget {
-  final String emoji;
-  final String title;
-  final VoidCallback? onSeeAll;
-  const BadgedSectionHeader({
-    super.key,
-    required this.emoji,
-    required this.title,
-    this.onSeeAll,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-      child: Row(
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 22)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              title,
-              style: AppStyles.baloo2(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.textSecondary,
-              ),
-            ),
-          ),
-          if (onSeeAll != null)
-            GestureDetector(
-              onTap: onSeeAll,
-              child: Text(
-                'See all',
-                style: AppStyles.nunito(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.skyBlue,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── RANK BADGE (1, 2, 3…) for "Top" shelves ────────────────────
-class RankBadge extends StatelessWidget {
-  final int rank;
-  const RankBadge({super.key, required this.rank});
-
-  @override
-  Widget build(BuildContext context) {
-    final Color bg;
-    final Color fg;
-    if (rank == 1) {
-      bg = AppTheme.gold;
-      fg = AppTheme.deepPurple;
-    } else if (rank == 2) {
-      bg = AppTheme.silver;
-      fg = AppTheme.deepNavy;
-    } else if (rank == 3) {
-      bg = AppTheme.sectionPurple;
-      fg = AppTheme.textDark;
-    } else {
-      bg = AppTheme.sectionPurple.withValues(alpha: 0.25);
-      fg = AppTheme.textDark;
-    }
-    return Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Text(
-        '$rank',
-        style: AppStyles.nunito(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-          color: fg,
         ),
       ),
     );
@@ -1912,13 +1610,12 @@ class _KidsIconButtonState extends State<KidsIconButton>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = BariisaaMotion.reducedMotion(context);
     final button = GestureDetector(
-      onTapDown: (_) => _controller.forward(),
-      onTapUp: (_) {
-        _controller.reverse();
-        widget.onTap?.call();
-      },
-      onTapCancel: () => _controller.reverse(),
+      onTapDown: reduceMotion ? null : (_) => _controller.forward(),
+      onTapUp: reduceMotion ? null : (_) => _controller.reverse(),
+      onTapCancel: reduceMotion ? null : () => _controller.reverse(),
+      onTap: widget.onTap,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: widget.size,
@@ -1960,7 +1657,10 @@ class _KidsIconButtonState extends State<KidsIconButton>
                   ),
                 ),
               ),
-              Transform.scale(scale: _scale.value, child: child),
+              Transform.scale(
+                scale: reduceMotion ? 1.0 : _scale.value,
+                child: child,
+              ),
             ],
           ),
           child: widget.child,
@@ -1977,82 +1677,6 @@ class _KidsIconButtonState extends State<KidsIconButton>
 
 // ── MAIN BOTTOM NAV (2 + Home + 2 — modern floating center) ────
 // ═══════════════════════════════════════════════════════════════
-//  KIDS APPBAR — consistent, modern, kid-friendly top bar
-//  (cream, big Baloo-2 title with optional emoji, round bouncy buttons)
-// ═══════════════════════════════════════════════════════════════
-class KidsAppBar extends StatelessWidget implements PreferredSizeWidget {
-  final String title;
-  final String? emoji;
-  final Widget? leading;
-  final VoidCallback? onBack;
-  final List<Widget> actions;
-  final Color? backgroundColor;
-  final PreferredSizeWidget? bottom;
-
-  const KidsAppBar({
-    super.key,
-    required this.title,
-    this.emoji,
-    this.leading,
-    this.onBack,
-    this.actions = const [],
-    this.backgroundColor,
-    this.bottom,
-  });
-
-  @override
-  Size get preferredSize =>
-      Size.fromHeight(68 + (bottom?.preferredSize.height ?? 0));
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBar(
-      backgroundColor: backgroundColor ?? AppTheme.creamBg,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-      centerTitle: false,
-      toolbarHeight: 68,
-      titleSpacing: (leading == null && onBack == null) ? 20 : 0,
-      leading:
-          leading ??
-          (onBack != null
-              ? KidsIconButton(
-                  onTap: onBack,
-                  tooltip: 'Back',
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppTheme.darkNavy,
-                  ),
-                )
-              : null),
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (emoji != null) ...[
-            Text(emoji!, style: const TextStyle(fontSize: 26)),
-            const SizedBox(width: 10),
-          ],
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppStyles.baloo2(
-                fontSize: AppTheme.titleSize,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.darkNavy,
-              ),
-            ),
-          ),
-        ],
-      ),
-      actions: [...actions, const SizedBox(width: 8)],
-      bottom: bottom,
-    );
-  }
-}
-
 class MainBottomNav extends StatelessWidget {
   final int currentIndex;
   const MainBottomNav({super.key, required this.currentIndex});
@@ -2060,125 +1684,257 @@ class MainBottomNav extends StatelessWidget {
   static const List<_NavItem> _items = [
     _NavItem(
       route: AppRoutes.discovery,
-      icon: Icons.explore_rounded,
-      label: 'Discover',
+      type: Nav3DType.home,
+      label: 'Home',
     ),
     _NavItem(
       route: AppRoutes.books,
-      icon: Icons.menu_book_rounded,
-      label: 'Books',
+      type: Nav3DType.library,
+      label: 'Library',
     ),
     _NavItem(
-      route: AppRoutes.music,
-      icon: Icons.music_note_rounded,
-      label: 'Music',
+      route: AppRoutes.leaderboard,
+      type: Nav3DType.leaderboard,
+      label: 'Leaderboard',
     ),
     _NavItem(
-      route: AppRoutes.storytelling,
-      icon: Icons.auto_stories_rounded,
-      label: 'Storytelling',
+      route: AppRoutes.downloads,
+      type: Nav3DType.downloads,
+      label: 'Downloads',
     ),
     _NavItem(
       route: AppRoutes.profile,
-      icon: Icons.person_rounded,
+      type: Nav3DType.profile,
       label: 'Profile',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.textShadow,
-            blurRadius: 18,
-            offset: const Offset(0, -4),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        BlocBuilder<AudioPlayerCubit, AudioPlayerState>(
+          builder: (context, audioState) {
+            if (audioState is AudioPlayerLoaded) {
+              final book = audioState.book;
+              final author =
+                  book.authors.isNotEmpty ? book.authors.first.name : null;
+              return KidsMiniPlayer(
+                title: book.title,
+                subtitle: author,
+                coverUrl: book.coverUrl,
+                isPlaying: audioState.isPlaying,
+                position: audioState.position,
+                duration: audioState.duration,
+                onTap: () => context.push(AppRoutes.audioPlayer, extra: book),
+                onPlayPause: () =>
+                    context.read<AudioPlayerCubit>().togglePlayPause(),
+                onClose: () => context.read<AudioPlayerCubit>().stopPlayback(),
+              );
+            }
+            return BlocBuilder<MusicPlayerCubit, MusicPlayerState>(
+              builder: (context, musicState) {
+                if (musicState is MusicPlayerLoaded) {
+                  return KidsMiniPlayer(
+                    title: musicState.title,
+                    subtitle: musicState.artist,
+                    coverUrl: musicState.coverUrl,
+                    isPlaying: musicState.isPlaying,
+                    position: musicState.position,
+                    duration: musicState.duration,
+                    onTap: () => context.push(
+                      AppRoutes.musicPlayer,
+                      extra: {
+                        'id': musicState.id,
+                        'title': musicState.title,
+                        'artist': musicState.artist,
+                        'coverUrl': musicState.coverUrl,
+                        'audioUrl': musicState.audioUrl,
+                        'pdfUrl': musicState.pdfUrl,
+                        'playlist': musicState.playlist,
+                        'index': musicState.currentIndex,
+                      },
+                    ),
+                    onPlayPause: () =>
+                        context.read<MusicPlayerCubit>().togglePlayPause(),
+                    onNext: musicState.playlist.isNotEmpty
+                        ? () => context.read<MusicPlayerCubit>().next()
+                        : null,
+                    onClose: () =>
+                        context.read<MusicPlayerCubit>().stopPlayback(),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            );
+          },
+        ),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.textShadow,
+                blurRadius: 18,
+                offset: const Offset(0, -4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(
-              _items.length,
-              (i) => _buildItem(context, i),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: ColoredBox(
+                color: CalmTokens.surface.withValues(alpha: 0.85),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: List.generate(
+                        _items.length,
+                        (i) => _buildItem(context, i),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 
   Widget _buildItem(BuildContext context, int i) {
     final selected = i == currentIndex;
     final item = _items[i];
-    final isProfile = i == _items.length - 1;
-    String? userAvatar;
-    if (isProfile) {
-      try {
-        final authState = context.read<AuthCubit>().state;
-        if (authState is AuthAuthenticated) {
-          userAvatar = authState.user.avatarUrl;
-        }
-      } catch (_) {}
-    }
+
+    // The Profile tab mirrors the avatar the user picked at signup, in
+    // priority order: bundled gender portrait (👧/👦 → boy/girl image),
+    // their own uploaded image, then the raw emoji. Signed-out users and
+    // unknown values fall back to the generic person icon.
+    final profileUser = item.type == Nav3DType.profile
+        ? context.watch<AuthCubit>().currentUser
+        : null;
+    final avatarValue = profileUser?.avatarUrl;
+    final avatarEmoji = AppConstants.avatarEmoji(avatarValue);
+    final avatarPortrait = AppConstants.genderPortrait(
+      avatarValue,
+      gender: profileUser?.profileData?['gender']?.toString(),
+    );
+    final avatarIsImage = AppConstants.isImageAvatar(avatarValue);
+    final showProfileAvatar =
+        avatarPortrait != null || avatarEmoji != null || avatarIsImage;
+
     return Expanded(
       child: InkWell(
-        onTap: () => context.go(item.route),
-        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          // Fire navigation immediately, then let the new nav instance (or
+          // this one for a same-tab tap) play the icon's own animation.
+          final now = DateTime.now();
+          nav3dTapNotice.value = Nav3DTapNotice(
+            item.type,
+            now.microsecondsSinceEpoch,
+            now,
+          );
+          context.go(item.route);
+        },
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                padding: const EdgeInsets.all(4),
-                decoration: selected
-                    ? BoxDecoration(
-                        color: AppTheme.sunnyYellow.withValues(alpha: 0.20),
-                        shape: BoxShape.circle,
-                      )
-                    : null,
-                child: isProfile && userAvatar != null && userAvatar.isNotEmpty
-                    ? ClipOval(
-                        child: CachedNetworkImage(
-                          imageUrl: AppConstants.resolveUrl(userAvatar),
-                          width: 36,
-                          height: 36,
-                          fit: BoxFit.cover,
-                          placeholder: (_, _) => Icon(
-                            item.icon,
-                            size: 26,
-                            color: selected ? AppTheme.sunnyYellow : AppTheme.charcoal,
+              SizedBox(
+                width: 64,
+                height: 58,
+                child: showProfileAvatar
+                    ? Center(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          width: selected ? 48 : 44,
+                          height: selected ? 48 : 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: selected
+                                ? AppTheme.sunnyYellow.withValues(alpha: 0.22)
+                                : CalmTokens.line.withValues(alpha: 0.30),
+                            border: Border.all(
+                              color: selected
+                                  ? AppTheme.sunnyYellow
+                                  : CalmTokens.line,
+                              width: 2,
+                            ),
                           ),
-                          errorWidget: (_, _, _) => Icon(
-                            item.icon,
-                            size: 26,
-                            color: selected ? AppTheme.sunnyYellow : AppTheme.charcoal,
+                          child: ClipOval(
+                            child: avatarPortrait != null
+                                ? Image.asset(
+                                    avatarPortrait,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    fit: BoxFit.cover,
+                                    gaplessPlayback: true,
+                                  )
+                                : avatarIsImage && avatarValue != null
+                                ? CachedNetworkImage(
+                                    imageUrl:
+                                        AppConstants.resolveUrl(avatarValue),
+                                    fit: BoxFit.cover,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    errorWidget: (_, _, _) => ColoredBox(
+                                      color: CalmTokens.line.withValues(
+                                        alpha: 0.30,
+                                      ),
+                                      child: const AppIcon(
+                                        AppIcons.person_rounded,
+                                        size: 22,
+                                        color: CalmTokens.inkMuted,
+                                      ),
+                                    ),
+                                  )
+                                : Center(
+                                    child: Text(
+                                      avatarEmoji ?? '',
+                                      style: TextStyle(
+                                        fontSize: selected ? 26 : 24,
+                                        height: 1,
+                                      ),
+                                    ),
+                                  ),
                           ),
                         ),
                       )
-                    : Icon(
-                        item.icon,
-                        size: 26,
-                        color: selected ? AppTheme.sunnyYellow : AppTheme.charcoal,
+                    : ValueListenableBuilder<Nav3DTapNotice?>(
+                        valueListenable: nav3dTapNotice,
+                        builder: (context, notice, _) {
+                          final recent = notice != null &&
+                              DateTime.now().difference(notice.at).inMilliseconds <
+                                  1400;
+                          final tick = recent && notice.type == item.type
+                              ? notice.id
+                              : 0;
+                          return Nav3DIcon(
+                            type: item.type,
+                            selected: selected,
+                            tapTick: tick,
+                          );
+                        },
                       ),
               ),
-              const SizedBox(height: 2),
               Text(
                 item.label,
                 style: AppStyles.nunito(
-                  fontSize: 13,
+                  fontSize:
+                      item.type == Nav3DType.leaderboard ? 11 : 12,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? AppTheme.sunnyYellow : AppTheme.charcoal,
+                  color:
+                      selected ? AppTheme.sunnyYellow : CalmTokens.inkMuted,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -2193,11 +1949,11 @@ class MainBottomNav extends StatelessWidget {
 
 class _NavItem {
   final String route;
-  final IconData icon;
+  final Nav3DType type;
   final String label;
   const _NavItem({
     required this.route,
-    required this.icon,
+    required this.type,
     required this.label,
   });
 }
@@ -2467,7 +2223,7 @@ class _ConfettiBurstState extends State<ConfettiBurst>
       AppTheme.gold,
       AppTheme.errorRed,
       AppTheme.successGreen,
-      AppTheme.lightPurple,
+      AppTheme.softPurple,
     ];
     _particles.clear();
     for (var i = 0; i < 20; i++) {
@@ -2627,10 +2383,10 @@ class BariisaaAppBar extends StatefulWidget implements PreferredSizeWidget {
   /// Overrides the default "Bariisaa TV" title text.
   final String? title;
 
-  /// Shows the All Menu button (grid icon → /menu-all). Defaults to true.
+  /// Shows the All Menu button (grid icon → /menu-all). Defaults to false.
   final bool showMenu;
 
-  /// Shows the profile avatar button (→ /profile). Defaults to true.
+  /// Shows the profile avatar button (→ /profile). Defaults to false.
   final bool showProfile;
 
   /// Extra action widgets to show between the menu and profile buttons.
@@ -2642,14 +2398,30 @@ class BariisaaAppBar extends StatefulWidget implements PreferredSizeWidget {
   /// Optional pre-resolved avatar URL. When provided, skips AuthCubit lookup.
   final String? avatarUrl;
 
+  /// Optional leading widget override. When null, shows a back button if the route can pop.
+  final Widget? leading;
+
+  /// Whether to automatically show a back button if Navigator can pop. Defaults to true.
+  final bool showBackIfPossible;
+
+  /// Calm surface (off-white) instead of the brand yellow header.
+  final bool calm;
+
+  /// Shows the title text. Defaults to true.
+  final bool showTitle;
+
   const BariisaaAppBar({
     super.key,
     this.title,
-    this.showMenu = true,
-    this.showProfile = true,
+    this.showMenu = false,
+    this.showProfile = false,
     this.actions = const [],
     this.bottom,
     this.avatarUrl,
+    this.leading,
+    this.showBackIfPossible = true,
+    this.calm = false,
+    this.showTitle = true,
   });
 
   @override
@@ -2661,20 +2433,20 @@ class BariisaaAppBar extends StatefulWidget implements PreferredSizeWidget {
 
 class _BariisaaAppBarState extends State<BariisaaAppBar> {
 
-  String? _resolveAvatarUrl() {
-    // Use the widget-provided URL if given.
-    if (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty) {
-      return AppConstants.resolveUrl(widget.avatarUrl!);
+  String? _resolveAvatar() {
+    // Use the widget-provided avatar if given.
+    if (widget.avatarUrl != null && widget.avatarUrl!.trim().isNotEmpty) {
+      return widget.avatarUrl!.trim();
     }
 
-    // Try to read from AuthCubit.
+    // Subscribe to the current user so the avatar updates immediately after
+    // the profile screen changes it.
     try {
-      final authState = context.read<AuthCubit>().state;
-      if (authState is AuthAuthenticated) {
-        final url = authState.user.avatarUrl;
-        if (url != null && url.isNotEmpty) {
-          return AppConstants.resolveUrl(url);
-        }
+      final avatar = context.select<AuthCubit, String?>(
+        (cubit) => cubit.currentUser?.avatarUrl,
+      );
+      if (avatar != null && avatar.trim().isNotEmpty) {
+        return avatar.trim();
       }
     } catch (_) {
       // AuthCubit not in tree or other error — fall through to default.
@@ -2682,24 +2454,53 @@ class _BariisaaAppBarState extends State<BariisaaAppBar> {
 
     // Try the profile cubit as a fallback.
     try {
-      final profileState = context.read<ProfileCubit>().state;
-      if (profileState is ProfileLoaded) {
-        final url = profileState.user.avatarUrl;
-        if (url != null && url.isNotEmpty) {
-          return AppConstants.resolveUrl(url);
-        }
+      final avatar = context.select<ProfileCubit, String?>((cubit) {
+        final state = cubit.state;
+        return state is ProfileLoaded ? state.user.avatarUrl : null;
+      });
+      if (avatar != null && avatar.trim().isNotEmpty) {
+        return avatar.trim();
       }
     } catch (_) {}
 
     return null;
   }
 
+  Widget _buildLeading(BuildContext context) {
+    if (widget.leading != null) return widget.leading!;
+    if (widget.showBackIfPossible && Navigator.of(context).canPop()) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: Center(
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppTheme.darkNavy.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const KidIcon(KidIcons.arrow_back_rounded,
+                size: 22,
+                color: AppTheme.darkNavy,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return _buildLogo(context);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final avatarUrl = _resolveAvatarUrl();
+    final avatarUrl = _resolveAvatar();
 
     return AppBar(
-      backgroundColor: AppTheme.deepPurple,
+      backgroundColor: widget.calm
+          ? CalmTokens.surface.withValues(alpha: 0.78)
+          : AppTheme.creamBg,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -2707,18 +2508,20 @@ class _BariisaaAppBarState extends State<BariisaaAppBar> {
       toolbarHeight: kToolbarHeight,
       bottom: widget.bottom,
       titleSpacing: 8,
-      leading: _buildLogo(context),
-      title: Text(
-        widget.title ?? 'Bariisaa TV',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppStyles.baloo2(
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: AppTheme.creamText,
-          height: 1.1,
-        ),
-      ),
+      leading: _buildLeading(context),
+      title: widget.showTitle
+          ? Text(
+              widget.title ?? 'Bariisaa TV',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyles.baloo2(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: widget.calm ? CalmTokens.ink : AppTheme.darkNavy,
+                height: 1.1,
+              ),
+            )
+          : null,
       actions: [
         ...widget.actions,
         if (widget.showMenu) _buildMenuButton(context),
@@ -2743,6 +2546,22 @@ class _BariisaaAppBarState extends State<BariisaaAppBar> {
         width: 32,
         height: 32,
         fit: BoxFit.contain,
+        // Never let a decoder failure paint the default red error widget (or
+        // its exception text) into the app bar.
+        errorBuilder: (_, _, _) => const SizedBox(
+          width: 32,
+          height: 32,
+          child: Center(
+            child: Text(
+              'B',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.gold,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -2755,11 +2574,10 @@ class _BariisaaAppBarState extends State<BariisaaAppBar> {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: AppTheme.gold.withValues(alpha: 0.25),
+          color: AppTheme.skyBlue.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(
-          Icons.grid_view_rounded,
+        child: const KidIcon(KidIcons.grid_view_rounded,
           size: 22,
           color: AppTheme.darkNavy,
         ),
@@ -2767,8 +2585,12 @@ class _BariisaaAppBarState extends State<BariisaaAppBar> {
     );
   }
 
-  /// Circular profile avatar with border, fallback, and network image.
-  Widget _buildProfileAvatar(String? url) {
+  /// Circular profile avatar with border. Supports both emoji avatars and
+  /// image avatars (network or backend-relative path).
+  Widget _buildProfileAvatar(String? avatar) {
+    final value = avatar?.trim() ?? '';
+    final emoji = AppConstants.avatarEmoji(value);
+    final isImage = AppConstants.isImageAvatar(value);
     return Container(
       width: 40,
       height: 40,
@@ -2788,16 +2610,22 @@ class _BariisaaAppBarState extends State<BariisaaAppBar> {
         ],
       ),
       child: ClipOval(
-        child: url != null && url.isNotEmpty
-            ? CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                memCacheWidth: 80,
-                memCacheHeight: 80,
-                placeholder: (_, _) => _defaultAvatar(),
-                errorWidget: (_, __, ___) => _defaultAvatar(),
+        child: emoji != null
+            ? Container(
+                color: AppTheme.gold.withValues(alpha: 0.25),
+                alignment: Alignment.center,
+                child: Text(emoji, style: const TextStyle(fontSize: 22)),
               )
-            : _defaultAvatar(),
+            : isImage
+                ? CachedNetworkImage(
+                    imageUrl: AppConstants.resolveUrl(value),
+                    fit: BoxFit.cover,
+                    memCacheWidth: 80,
+                    memCacheHeight: 80,
+                    placeholder: (_, _) => _defaultAvatar(),
+                    errorWidget: (_, _, _) => _defaultAvatar(),
+                  )
+                : _defaultAvatar(),
       ),
     );
   }
@@ -2971,7 +2799,7 @@ class KidsErrorState extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.refresh, size: 22, color: AppTheme.deepNavy),
+                  const KidIcon(KidIcons.refresh, size: 22, color: AppTheme.deepNavy),
                   const SizedBox(width: 8),
                   Text(
                     "Let's try again!",
@@ -2990,3 +2818,431 @@ class KidsErrorState extends StatelessWidget {
     );
   }
 }
+
+// ═══════════════════════════════════════════════════════════════
+//  DESIGN SYSTEM: BUTTONS, INPUTS & PARENTAL GATE
+// ═══════════════════════════════════════════════════════════════
+
+class PrimaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final Color backgroundColor;
+  final Color textColor;
+  final double height;
+  final bool isLoading;
+
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.backgroundColor = AppTheme.sunnyYellow,
+    this.textColor = AppTheme.deepNavy,
+    this.height = 56,
+    this.isLoading = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BouncyScale(
+      onTap: isLoading ? null : onPressed,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: onPressed == null
+              ? AppTheme.softGrey
+              : backgroundColor,
+          borderRadius: BorderRadius.circular(KidsDesignTokens.radiusPill),
+          boxShadow: onPressed == null
+              ? null
+              : [
+                  BoxShadow(
+                    color: backgroundColor.withValues(alpha: 0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Center(
+          child: isLoading
+              ? SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: textColor,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      KidIcon(icon!, size: 22, color: textColor),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      label,
+                      style: AppStyles.nunito(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: textColor,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class SecondaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final Color backgroundColor;
+  final Color textColor;
+  final double height;
+
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.backgroundColor = AppTheme.white,
+    this.textColor = AppTheme.darkNavy,
+    this.height = 52,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BouncyScale(
+      onTap: onPressed,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(KidsDesignTokens.radiusPill),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.textShadow,
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                KidIcon(icon!, size: 20, color: textColor),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                label,
+                style: AppStyles.nunito(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CustomTextField extends StatelessWidget {
+  final TextEditingController? controller;
+  final String? hintText;
+  final String? labelText;
+  final IconData? prefixIcon;
+  final Widget? suffixIcon;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final String? Function(String?)? validator;
+  final ValueChanged<String>? onChanged;
+  final int maxLines;
+
+  const CustomTextField({
+    super.key,
+    this.controller,
+    this.hintText,
+    this.labelText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.obscureText = false,
+    this.keyboardType,
+    this.validator,
+    this.onChanged,
+    this.maxLines = 1,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (labelText != null) ...[
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 6),
+            child: Text(
+              labelText!,
+              style: AppStyles.nunito(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.deepNavy,
+              ),
+            ),
+          ),
+        ],
+        TextFormField(
+          controller: controller,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          validator: validator,
+          onChanged: onChanged,
+          maxLines: maxLines,
+          style: AppStyles.nunito(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.deepNavy,
+          ),
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: AppStyles.nunito(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.silver,
+            ),
+            prefixIcon: prefixIcon != null
+                ? KidIcon(prefixIcon!, color: AppTheme.charcoal, size: 22)
+                : null,
+            suffixIcon: suffixIcon,
+            filled: true,
+            fillColor: AppTheme.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 16,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(KidsDesignTokens.radiusInput),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(KidsDesignTokens.radiusInput),
+              borderSide: BorderSide(
+                color: AppTheme.charcoal.withValues(alpha: 0.12),
+                width: 1.5,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(KidsDesignTokens.radiusInput),
+              borderSide: const BorderSide(
+                color: AppTheme.skyBlue,
+                width: 2,
+              ),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(KidsDesignTokens.radiusInput),
+              borderSide: const BorderSide(
+                color: AppTheme.playfulRed,
+                width: 1.5,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Helper to trigger parent gate checks before sensitive actions.
+class ParentalGate {
+  ParentalGate._();
+
+  static Future<bool> verify(
+    BuildContext context, {
+    String title = 'For Grown-Ups Only',
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => ParentalGateDialog(title: title),
+    );
+    return result ?? false;
+  }
+}
+
+class ParentalGateDialog extends StatefulWidget {
+  final String title;
+  const ParentalGateDialog({super.key, required this.title});
+
+  @override
+  State<ParentalGateDialog> createState() => _ParentalGateDialogState();
+}
+
+class _ParentalGateDialogState extends State<ParentalGateDialog> {
+  late int _a;
+  late int _b;
+  late int _correctAnswer;
+  late List<int> _options;
+
+  @override
+  void initState() {
+    super.initState();
+    final random = DateTime.now().millisecondsSinceEpoch;
+    _a = 4 + (random % 6); // 4 to 9
+    _b = 3 + ((random ~/ 10) % 7); // 3 to 9
+    _correctAnswer = _a * _b;
+
+    final set = <int>{_correctAnswer};
+    var delta = 1;
+    while (set.length < 4) {
+      final fake = _correctAnswer + (delta % 2 == 0 ? delta * 2 : -delta * 3);
+      if (fake > 0 && fake != _correctAnswer) {
+        set.add(fake);
+      }
+      delta++;
+    }
+    _options = set.toList()..shuffle();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KidsDesignTokens.radiusSheet),
+      ),
+      backgroundColor: AppTheme.white,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: AppTheme.sunnyYellow.withValues(alpha: 0.25),
+                shape: BoxShape.circle,
+              ),
+              child: const KidIcon(KidIcons.lock_rounded,
+                size: 30,
+                color: AppTheme.deepNavy,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              widget.title,
+              style: AppStyles.baloo2(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.deepNavy,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Please solve this question to confirm you are a parent or grown-up:',
+              style: AppStyles.nunito(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.charcoal,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.offWhite,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppTheme.sunnyYellow.withValues(alpha: 0.5),
+                  width: 1.5,
+                ),
+              ),
+              child: Text(
+                '$_a  ×  $_b  =  ?',
+                style: AppStyles.baloo2(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.deepNavy,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 2.2,
+              children: _options.map((option) {
+                return BouncyScale(
+                  onTap: () {
+                    if (option == _correctAnswer) {
+                      Navigator.of(context).pop(true);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Incorrect answer. Try again!',
+                            style: AppStyles.nunito(fontWeight: FontWeight.w700),
+                          ),
+                          backgroundColor: AppTheme.playfulRed,
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                      Navigator.of(context).pop(false);
+                    }
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: CalmTokens.surfaceMuted,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppTheme.sunnyYellow,
+                        width: 1.2,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '$option',
+                      style: AppStyles.baloo2(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.deepNavy,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(
+                'Cancel',
+                style: AppStyles.nunito(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.silver,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

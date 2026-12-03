@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/reviews_state.dart';
 import '../data/reviews_repository.dart';
@@ -22,7 +23,7 @@ class ReviewsCubit extends Cubit<ReviewsState> {
         ),
       );
     } catch (e) {
-      emit(ReviewsError('Failed to load reviews: $e'));
+      emit(ReviewsError(mapApiError(e).message));
     }
   }
 
@@ -41,7 +42,7 @@ class ReviewsCubit extends Cubit<ReviewsState> {
       emit(const ReviewSuccess('Review submitted'));
       loadReviews(bookId);
     } catch (e) {
-      emit(ReviewsError('Failed to submit: $e'));
+      emit(ReviewsError(mapApiError(e).message));
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/injection.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../domain/messaging_state.dart';
@@ -31,27 +32,13 @@ class _ConversationsListScreenState extends State<ConversationsListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
-        elevation: 0,
-        leading: KidsIconButton(
-          onTap: () => context.go(AppRoutes.discovery),
-          child: const Icon(Icons.arrow_back_rounded, color: AppTheme.darkNavy),
-        ),
-        title: Text(
-          'Messages',
-          style: AppStyles.baloo2(
-            fontSize: AppTheme.titleSize,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.darkNavy,
-          ),
-        ),
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
+        title: 'Messages',
         actions: [
           KidsIconButton(
             onTap: () => _showNewMessageDialog(context),
-            child: const Icon(
-              Icons.person_add_rounded,
+            child: const AppIcon(AppIcons.person_add_rounded,
               color: AppTheme.skyBlue,
             ),
           ),
@@ -110,25 +97,28 @@ class _ConversationsListScreenState extends State<ConversationsListScreen> {
     final otherUser = conversation.otherUser;
     final lastMessage = conversation.lastMessage;
     final hasUnread = conversation.unreadCount > 0;
+    final otherAvatar = otherUser?.avatarUrl?.trim() ?? '';
+    final otherAvatarEmoji = AppConstants.avatarEmoji(otherAvatar);
+    final otherAvatarIsImage = AppConstants.isImageAvatar(otherAvatar);
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: CircleAvatar(
         radius: 28,
         backgroundColor: AppTheme.skyBlue.withValues(alpha: 0.15),
-        backgroundImage: otherUser?.avatarUrl != null
-            ? NetworkImage(AppConstants.resolveUrl(otherUser!.avatarUrl!))
+        backgroundImage: otherAvatarIsImage
+            ? NetworkImage(AppConstants.resolveUrl(otherAvatar))
             : null,
-        child: otherUser?.avatarUrl == null
-            ? Text(
-                (otherUser?.name ?? '?')[0].toUpperCase(),
+        child: otherAvatarIsImage
+            ? null
+            : Text(
+                otherAvatarEmoji ?? (otherUser?.name ?? '?')[0].toUpperCase(),
                 style: AppStyles.nunito(
-                  fontSize: 20,
+                  fontSize: otherAvatarEmoji != null ? 24 : 20,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.skyBlue,
                 ),
-              )
-            : null,
+              ),
       ),
       title: Row(
         children: [
@@ -316,8 +306,7 @@ class _NewMessageSheetState extends State<_NewMessageSheet> {
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Search users...',
-                    prefixIcon: const Icon(
-                      Icons.search,
+                    prefixIcon: const AppIcon(AppIcons.search,
                       color: AppTheme.softGrey,
                     ),
                     border: OutlineInputBorder(
@@ -325,7 +314,7 @@ class _NewMessageSheetState extends State<_NewMessageSheet> {
                       borderSide: BorderSide.none,
                     ),
                     filled: true,
-                    fillColor: AppTheme.creamBg,
+                    fillColor: CalmTokens.surfaceMuted,
                   ),
                   onChanged: (value) {
                     _searchDebounce?.cancel();
@@ -354,23 +343,29 @@ class _NewMessageSheetState extends State<_NewMessageSheet> {
                           itemCount: state.users.length,
                           itemBuilder: (context, index) {
                             final user = state.users[index];
+                            final userAvatar = user.avatarUrl?.trim() ?? '';
+                            final userAvatarEmoji = AppConstants.avatarEmoji(userAvatar);
+                            final userAvatarIsImage = AppConstants.isImageAvatar(userAvatar);
                             return ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: AppTheme.skyBlue.withValues(
                                   alpha: 0.15,
                                 ),
-                                backgroundImage: user.avatarUrl != null
-                                    ? NetworkImage(AppConstants.resolveUrl(user.avatarUrl!))
+                                backgroundImage: userAvatarIsImage
+                                    ? NetworkImage(AppConstants.resolveUrl(userAvatar))
                                     : null,
-                                child: user.avatarUrl == null
-                                    ? Text(
-                                        user.name[0].toUpperCase(),
-                                        style: const TextStyle(
+                                child: userAvatarIsImage
+                                    ? null
+                                    : Text(
+                                        userAvatarEmoji ??
+                                            user.name[0].toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize:
+                                              userAvatarEmoji != null ? 20 : 14,
                                           color: AppTheme.skyBlue,
                                           fontWeight: FontWeight.w700,
                                         ),
-                                      )
-                                    : null,
+                                      ),
                               ),
                               title: Text(user.name),
                               subtitle: Text(

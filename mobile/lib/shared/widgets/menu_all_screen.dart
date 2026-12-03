@@ -1,8 +1,10 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../core/navigation/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../shared/animations/kids_motion.dart';
 import 'package:naik_mobile/shared/widgets/shared_widgets.dart';
 
 class MenuAllScreen extends StatelessWidget {
@@ -17,7 +19,7 @@ class MenuAllScreen extends StatelessWidget {
         AppRoutes.storytelling,
         AppTheme.softPurple,
       ),
-      _MenuItemData('🎵', 'Music', AppRoutes.music, AppTheme.playfulRed),
+      _MenuItemData('🎵', 'Anasheed', AppRoutes.music, AppTheme.playfulRed),
       _MenuItemData('🩺', 'My Doctor', AppRoutes.myDoctor, AppTheme.mintGreen),
       _MenuItemData(
         '🧑‍✈️',
@@ -83,15 +85,14 @@ class MenuAllScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: context.canPop()
             ? KidsIconButton(
                 onTap: () => context.pop(),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
+                child: const AppIcon(AppIcons.arrow_back_rounded,
                   color: AppTheme.darkNavy,
                 ),
               )
@@ -139,9 +140,24 @@ class MenuAllScreen extends StatelessWidget {
     );
   }
 
+  static const Set<String> _parentOnlyRoutes = {
+    AppRoutes.paymentHistory,
+    AppRoutes.plans,
+    AppRoutes.devices,
+  };
+
   Widget _buildTile(BuildContext context, _MenuItemData item) {
-    return GestureDetector(
-      onTap: () => context.push(item.route),
+    return BouncyScale(
+      onTap: () async {
+        if (_parentOnlyRoutes.contains(item.route)) {
+          final verified = await ParentalGate.verify(
+            context,
+            title: 'Parent Verification',
+          );
+          if (!verified || !context.mounted) return;
+        }
+        context.push(item.route);
+      },
       child: Container(
         decoration: BoxDecoration(
           color: AppTheme.white,

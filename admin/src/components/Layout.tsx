@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   Box,
@@ -22,6 +22,7 @@ import {
   Collapse,
   Badge,
   Alert,
+  Button,
 } from '@mui/material';
 import {
   LayoutDashboard,
@@ -52,6 +53,7 @@ import {
   Database,
   Image,
   UserCog,
+  Smile,
 } from 'lucide-react';
 import { useAuthStore, hasRole, ADMIN_ROLES, EDITOR_ROLES, MODERATOR_ROLES, type User } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
@@ -74,6 +76,7 @@ const navSections: NavItem[] = [
   { type: 'link', label: 'Books', path: '/books', icon: Library, roles: EDITOR_ROLES },
   { type: 'link', label: 'Categories', path: '/categories', icon: Grid3X3, roles: EDITOR_ROLES },
   { type: 'link', label: 'Authors', path: '/authors', icon: PenTool, roles: EDITOR_ROLES },
+  { type: 'link', label: 'Avatars', path: '/avatars', icon: Smile, roles: EDITOR_ROLES },
   { type: 'link', label: 'Storytelling', path: '/storytelling', icon: Headphones, roles: EDITOR_ROLES },
   { type: 'link', label: 'Music', path: '/music', icon: FileText, roles: EDITOR_ROLES },
   { type: 'link', label: 'My Doctor', path: '/my-doctor', icon: ShieldCheck, roles: EDITOR_ROLES },
@@ -152,13 +155,18 @@ export default function Layout() {
 
   const [mounted, setMounted] = useState(false);
   const [backendOnline, setBackendOnline] = useState(true);
+  const backendFailures = useRef(0);
 
   const checkBackend = useCallback(async () => {
     try {
-      await api.get('/health', { timeout: 5000 });
+      await api.get('/health', { timeout: 15000 });
+      backendFailures.current = 0;
       setBackendOnline(true);
     } catch {
-      setBackendOnline(false);
+      backendFailures.current += 1;
+      // One dropped request (mobile network blip, deploy restart) should not
+      // scare the user with a permanent warning banner.
+      if (backendFailures.current >= 2) setBackendOnline(false);
     }
   }, []);
 
@@ -467,6 +475,11 @@ export default function Layout() {
             <Alert
               severity="warning"
               icon={<WifiOff size={18} />}
+              action={
+                <Button color="inherit" size="small" onClick={checkBackend}>
+                  Retry
+                </Button>
+              }
               sx={{ borderRadius: 0, py: 0.5, fontSize: 13 }}
             >
               Backend server is unreachable. Some features may not work.

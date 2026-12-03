@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/book_detail_state.dart';
@@ -49,7 +50,7 @@ class BookDetailCubit extends Cubit<BookDetailState> {
       );
     } catch (e) {
       if (isClosed) return;
-      emit(BookDetailError('Failed to load book: $e'));
+      emit(BookDetailError(mapApiError(e).message));
     }
   }
 

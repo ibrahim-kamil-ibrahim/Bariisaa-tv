@@ -10,6 +10,7 @@ import BookDetailPage from './pages/books/BookDetailPage';
 import UsersPage from './pages/users/UsersPage';
 import CategoriesPage from './pages/categories/CategoriesPage';
 import AuthorsPage from './pages/authors/AuthorsPage';
+import AvatarsPage from './pages/avatars/AvatarsPage';
 import PlansPage from './pages/subscriptions/PlansPage';
 import CouponsPage from './pages/subscriptions/CouponsPage';
 import ReportsPage from './pages/reports/ReportsPage';
@@ -155,6 +156,14 @@ const protectedChildren = (
       element={
         <PrivateRoute roles={EDITOR_ROLES}>
           <AuthorsPage />
+        </PrivateRoute>
+      }
+    />
+    <Route
+      path="avatars"
+      element={
+        <PrivateRoute roles={EDITOR_ROLES}>
+          <AvatarsPage />
         </PrivateRoute>
       }
     />

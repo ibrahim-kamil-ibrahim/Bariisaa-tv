@@ -18,6 +18,7 @@ import FadeIn from '../../components/FadeIn';
 import AccessTierFields, { AccessTierValue, validateAccessTier } from '../../components/AccessTierFields';
 import VideoUpload from '../../components/VideoUpload/VideoUpload';
 import api from '../../services/api';
+import { compressImageFile } from '../../utils/imageUpload';
 import { useNotificationStore } from '../../store/notificationStore';
 
 interface Story {
@@ -599,13 +600,17 @@ export default function StorytellingPage() {
   };
 
   const handleCoverFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
     setCoverUploading(true);
     try {
+      const file = await compressImageFile(selectedFile);
       const fd = new FormData();
       fd.append('cover', file);
-      const { data } = await api.post('/storytelling/upload-cover', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await api.post('/storytelling/upload-cover', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000,
+      });
       setForm((f) => ({ ...f, coverUrl: data.data.coverUrl }));
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Cover upload failed');
@@ -622,7 +627,10 @@ export default function StorytellingPage() {
     try {
       const fd = new FormData();
       fd.append('audio', file);
-      const { data } = await api.post('/storytelling/upload-audio', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await api.post('/storytelling/upload-audio', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000,
+      });
       setForm((f) => ({ ...f, audioUrl: data.data.audioUrl }));
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Audio upload failed');

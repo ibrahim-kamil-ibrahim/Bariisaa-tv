@@ -39,13 +39,13 @@ const envSchema = z.object({
   TWILIO_PHONE_NUMBER: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  TELEBIRR_APP_KEY: z.string().optional(),
-  TELEBIRR_APP_SECRET: z.string().optional(),
-  TELEBIRR_MERCHANT_ID: z.string().optional(),
-  TELEBIRR_BASE_URL: z.string().optional(),
-  CHAPA_SECRET_KEY: z.string().optional(),
-  CHAPA_WEBHOOK_SECRET: z.string().optional(),
-  CHAPA_BASE_URL: z.string().default('https://api.chapa.co/v1'),
+  // ChechePay merchant gateway — https://merchant.chechepay.com/docs
+  // Server-side only. Never ship these values to the mobile app.
+  CHECHEPAY_API_KEY: z.string().optional(),
+  CHECHEPAY_BASE_URL: z.string().default('https://dev.chechepay.com/finance/api/v1'),
+  CHECHEPAY_WEBHOOK_SECRET: z.string().optional(),
+  CHECHEPAY_CURRENCY: z.string().default('ETB'),
+  CHECHEPAY_TIMEOUT_MS: z.coerce.number().default(20000),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(60000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(100),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().default(5),
@@ -57,6 +57,20 @@ const envSchema = z.object({
   ENCRYPTION_KEY: z.string().min(32),
   ENCRYPTION_IV_LENGTH: z.coerce.number().default(16),
   GOOGLE_CLIENT_IDS: z.string().optional(),
+  // Parent identity verification / Fayda (eSignet) National ID
+  FAYDA_ISSUER: z.string().optional(),
+  FAYDA_AUTHORIZATION_ENDPOINT: z.string().optional(),
+  FAYDA_TOKEN_ENDPOINT: z.string().optional(),
+  FAYDA_JWKS_URI: z.string().optional(),
+  FAYDA_CLIENT_ID: z.string().optional(),
+  FAYDA_CLIENT_SECRET: z.string().optional(),
+  FAYDA_PRIVATE_KEY: z.string().optional(),
+  FAYDA_PRIVATE_KEY_ALG: z.string().default('RS256'),
+  FAYDA_KEY_ID: z.string().optional(),
+  FAYDA_REDIRECT_URI: z.string().default('bariisaatv://fayda-callback'),
+  FAYDA_SCOPE: z.string().default('openid profile'),
+  FAYDA_TIMEOUT_MS: z.coerce.number().default(15000),
+  PARENT_ID_SUBJECT_PEPPER: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

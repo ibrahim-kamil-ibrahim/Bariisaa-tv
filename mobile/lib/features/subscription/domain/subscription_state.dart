@@ -25,9 +25,9 @@ class PlansLoaded extends SubscriptionState {
   const PlansLoaded({
     required this.plans,
     this.currentSubscription,
-    bool isLocked = false,
-    String accessTier = 'FREE',
-  }) : super(isLocked: isLocked, accessTier: accessTier);
+    super.isLocked = false,
+    super.accessTier = 'FREE',
+  });
 
   @override
   List<Object?> get props => [plans, currentSubscription, isLocked, accessTier];

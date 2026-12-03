@@ -593,6 +593,16 @@ export const openapiSpec = {
         responses: { 200: { description: 'Setting updated' } },
       },
     },
+    '/api/v1/app-config/intro-video': {
+      get: {
+        tags: ['Settings'],
+        summary: 'Get the admin-managed intro video (public, pre-login)',
+        security: [],
+        responses: {
+          200: { description: 'Signed URL for the intro video, or url: null → client uses its bundled intro' },
+        },
+      },
+    },
     '/api/v1/payments/webhooks/stripe': {
       post: {
         tags: ['Payments'],

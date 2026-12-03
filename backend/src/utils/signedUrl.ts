@@ -26,14 +26,22 @@ export async function generateSignedPutUrl(fileKey: string, contentType: string)
   return getSignedUrl(s3Client, command, { expiresIn: 300 });
 }
 
+function s3IsConfigured(): boolean {
+  const accessKey = process.env.S3_ACCESS_KEY_ID || '';
+  // The production compose file ships placeholder credentials until real
+  // object storage is configured. Skip the doomed S3 round-trip in that case.
+  const placeholder = accessKey.toLowerCase().startsWith('mock');
+  return Boolean(S3_BUCKET) && Boolean(s3Client.config.endpoint) && !placeholder;
+}
+
 export async function uploadFile(
   buffer: Buffer,
   originalName: string,
   contentType: string,
   folder: string
 ): Promise<string> {
-  if (!S3_BUCKET || !s3Client.config.endpoint) {
-    console.warn('S3_BUCKET or S3_ENDPOINT not configured, falling back to local upload');
+  if (!s3IsConfigured()) {
+    console.warn('S3 is not configured with real credentials, using local upload');
     return uploadFileLocal(buffer, originalName, contentType, folder);
   }
 

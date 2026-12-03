@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,13 +10,13 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/styles.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/animations/kids_motion.dart';
+import '../../../shared/animations/animated_widgets.dart';
+import '../../../core/theme/calm_tokens.dart';
+import '../../../shared/widgets/calm_widgets.dart';
 
 import '../domain/discovery_state.dart';
 import 'discovery_cubit.dart';
-import '../../screen_theme/screen_theme_cubit.dart';
-import '../../auth/domain/auth_state.dart';
-import '../../auth/presentation/auth_cubit.dart';
-import '../../../core/di/injection.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  DISCOVERY SCREEN — Modern Kids-First Design
@@ -56,20 +57,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   void initState() {
     super.initState();
     _loadInitialData();
-    _loadAuthData();
   }
-
-  void _loadAuthData() {
-    try {
-      final authState = context.read<AuthCubit>().state;
-      if (authState is AuthAuthenticated) {
-        _userAvatar = authState.user.avatarUrl;
-      }
-    } catch (_) {}
-  }
-
-  // Cached user avatar — avoids reading AuthCubit on every build
-  String? _userAvatar;
 
   void _loadInitialData() {
     final cubit = context.read<DiscoveryCubit>();
@@ -102,24 +90,41 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ScreenThemeCubit? themeCubit;
-    try {
-      themeCubit = context.read<ScreenThemeCubit>();
-    } catch (_) {
-      try {
-        if (getIt.isRegistered<ScreenThemeCubit>()) {
-          themeCubit = getIt<ScreenThemeCubit>();
-        }
-      } catch (_) {
-        themeCubit = null;
-      }
-    }
-    final avatarUrl = themeCubit?.themeFor('home')?.avatarImageUrl;
-
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: _modernAppBar(context, avatarUrl),
-      body: BlocBuilder<DiscoveryCubit, DiscoveryState>(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(
+        calm: true,
+        showTitle: false,
+        showBackIfPossible: false,
+        showMenu: false,
+        showProfile: false,
+        actions: [
+          KidsIconButton(
+            tooltip: 'Search',
+            onTap: () => context.push(AppRoutes.searchResults),
+            child: const KidIcon(
+              KidIcons.search_rounded,
+              size: 24,
+              color: CalmTokens.inkMuted,
+            ),
+          ),
+          KidsIconButton(
+            tooltip: 'Notifications',
+            onTap: () => context.push(AppRoutes.notifications),
+            child: const KidIcon(
+              KidIcons.notifications_rounded,
+              size: 24,
+              color: CalmTokens.inkMuted,
+            ),
+          ),
+        ],
+      ),
+      body: BlocConsumer<DiscoveryCubit, DiscoveryState>(
+        listener: (ctx, state) {
+          if (state is CategoriesLoaded && state.featuredContent.length >= 2) {
+            _startCarouselTimer();
+          }
+        },
         builder: (ctx, state) {
           if (state is DiscoveryError) {
             return _funErrorState(
@@ -138,43 +143,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  //  MODERN APP BAR
-  // ═══════════════════════════════════════════════════════════════
-
-  PreferredSizeWidget _modernAppBar(BuildContext context, String? avatarUrl) {
-    // Prefer user's profile picture over theme avatar
-    String? userAvatar = _userAvatar;
-    final displayAvatar = userAvatar ?? avatarUrl;
-    final resolvedAvatar = displayAvatar != null && displayAvatar.isNotEmpty
-        ? AppConstants.resolveUrl(displayAvatar)
-        : null;
-
-    return BariisaaAppBar(
-      avatarUrl: resolvedAvatar,
-      actions: [
-        KidsIconButton(
-          tooltip: 'Search',
-          onTap: () => context.push(AppRoutes.searchResults),
-          child: const Icon(
-            Icons.search_rounded,
-            size: 24,
-            color: AppTheme.skyBlue,
-          ),
-        ),
-        KidsIconButton(
-          tooltip: 'Notifications',
-          onTap: () => context.push(AppRoutes.notifications),
-          child: const Icon(
-            Icons.notifications_rounded,
-            size: 24,
-            color: AppTheme.errorRed,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
   //  MODERN LOADING SHIMMER
   // ═══════════════════════════════════════════════════════════════
 
@@ -189,6 +157,9 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     BuildContext ctx,
     CategoriesLoaded state,
   ) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    _ensureShelfControllers(screenWidth);
+
     final ebooks = state.ebooks;
     final audiobooks = state.audiobooks;
     final musicTracks = state.music;
@@ -206,40 +177,26 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       sections.add(() => _quickCategoryPills(context, state.exploreCategories));
     }
     if (ebooks.isNotEmpty) {
-      sections.add(() => _sectionCard(
-            color: _sectionColors[0],
-            child: _booksShelf(context, ctx, ebooks,
-                emoji: '📚', title: 'Books'),
-          ));
+      sections.add(() => _booksShelf(context, ctx, ebooks, title: 'Books'));
     }
     if (audiobooks.isNotEmpty) {
-      sections.add(() => _sectionCard(
-            color: _sectionColors[1],
-            child: _audioBooksShelf(ctx, audiobooks,
-                emoji: '🎧', title: 'Audio Books'),
-          ));
+      sections.add(
+        () => _audioBooksShelf(ctx, audiobooks, title: 'Audio Books'),
+      );
     }
     if (musicTracks.isNotEmpty) {
-      sections.add(() => _sectionCard(
-            color: _sectionColors[2],
-            child: _musicShelf(ctx, musicTracks, emoji: '🎵', title: 'Music'),
-          ));
+      sections.add(() => _musicShelf(ctx, musicTracks, title: 'Anasheed'));
     }
     if (stories.isNotEmpty) {
-      sections.add(() => _sectionCard(
-            color: _sectionColors[3],
-            child: _storiesShelf(ctx, stories, emoji: '📖', title: 'Stories'),
-          ));
+      sections.add(() => _storiesShelf(ctx, stories, title: 'Stories'));
     }
     if (state.exploreCategories.isNotEmpty) {
       sections.add(() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 24),
-          _modernShelfHeader(
-            emoji: '🧭',
+          const CalmSectionHeader(
             title: 'Explore',
-            color: AppTheme.softPurple,
+            padding: EdgeInsets.symmetric(horizontal: 16),
           ),
           const SizedBox(height: 10),
           _exploreGrid(context, state.exploreCategories),
@@ -259,7 +216,13 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(0, 0, 0, 24 + bottomPadding),
         itemCount: sections.length,
-        itemBuilder: (ctx, i) => sections[i](),
+        itemBuilder: (ctx, i) => FadeSlideIn(
+          delay: i < 6 ? BariisaaMotion.stagger * i : Duration.zero,
+          child: Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 4 : 22),
+            child: sections[i](),
+          ),
+        ),
       ),
     );
   }
@@ -355,22 +318,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   }
 
   void _startCarouselTimer() {
-    if (!mounted) return;
-    final cubit = context.read<DiscoveryCubit>();
-    if (cubit.state is! CategoriesLoaded) return;
-    final featured = (cubit.state as CategoriesLoaded).featuredContent;
-    if (featured.length < 2) return;
-    _carouselTimer?.cancel();
-    _carouselTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || _isDragging) return;
-      final next = ((_dotIndex.value + 1) % featured.length).toInt();
-      _carouselController.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeInOutCubic,
-      );
-      _dotIndex.value = next;
-    });
+    // Calm mode: the featured card never auto-advances. Kids swipe at their
+    // own pace and nothing moves on its own.
   }
 
 
@@ -390,6 +339,33 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     _storiesController = PageController(viewportFraction: fraction);
   }
 
+  void _navigateToFeaturedItem(
+    BuildContext ctx,
+    Map<String, dynamic> item,
+    String type,
+  ) {
+    final id = item['id']?.toString();
+    if (id == null || id.isEmpty) return;
+
+    if (type == 'book') {
+      ctx.push(AppRoutes.bookDetail.replaceFirst(':id', id));
+    } else if (type == 'music') {
+      ctx.push(
+        AppRoutes.musicPlayer,
+        extra: {
+          'id': id,
+          'title': item['title'] ?? 'Anasheed',
+          'coverUrl': item['coverUrl'],
+          'artist': item['subtitle'] ?? '',
+        },
+      );
+    } else if (type == 'story') {
+      ctx.push(AppRoutes.storyDetail.replaceFirst(':id', id));
+    } else if (type == 'audio') {
+      ctx.push(AppRoutes.bookDetail.replaceFirst(':id', id));
+    }
+  }
+
   Widget _featuredCard(
     BuildContext ctx,
     Map<String, dynamic> item, {
@@ -403,7 +379,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         : null;
 
     final typeLabel = type == 'music'
-        ? 'Music'
+        ? 'Anasheed'
         : type == 'audio'
             ? 'Audio'
             : type == 'story'
@@ -411,30 +387,18 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                 : 'Books';
 
     return GestureDetector(
-      onTap: () {
-        if (type == 'book' && item['id'] != null) {
-          ctx.push(AppRoutes.bookDetail.replaceFirst(':id', item['id']));
-        } else if (type == 'music' && item['id'] != null) {
-          ctx.push(AppRoutes.music.replaceFirst(':id', item['id']));
-        } else if (type == 'story' && item['id'] != null) {
-          ctx.push(AppRoutes.storytelling.replaceFirst(':id', item['id']));
-        } else if (type == 'audio' && item['id'] != null) {
-          // Navigate to music screen for audio content — the music player
-          // expects a Map payload (track data from /music endpoint), not a BookModel.
-          ctx.push(AppRoutes.music);
-        }
-      },
+      onTap: () => _navigateToFeaturedItem(ctx, item, type),
       child: Container(
         width: double.infinity,
         height: cardHeight,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.deepNavy.withValues(alpha: 0.25),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-              spreadRadius: -4,
+              color: CalmTokens.ink.withValues(alpha: 0.10),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -465,8 +429,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                     colors: [
                       Colors.transparent,
                       Colors.black.withValues(alpha: 0.05),
-                      Colors.black.withValues(alpha: 0.45),
-                      Colors.black.withValues(alpha: 0.78),
+                      Colors.black.withValues(alpha: 0.35),
+                      Colors.black.withValues(alpha: 0.62),
                     ],
                     stops: const [0.0, 0.35, 0.7, 1.0],
                   ),
@@ -549,15 +513,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                       const SizedBox(height: 10),
                       // Play CTA
                       GestureDetector(
-                        onTap: () {
-                          if (type == 'book' && item['id'] != null) {
-                            ctx.push(AppRoutes.bookDetail.replaceFirst(':id', item['id']));
-                          } else if (type == 'music' && item['id'] != null) {
-                            ctx.push(AppRoutes.music.replaceFirst(':id', item['id']));
-                          } else if (type == 'story' && item['id'] != null) {
-                            ctx.push(AppRoutes.storytelling.replaceFirst(':id', item['id']));
-                          }
-                        },
+                        onTap: () => _navigateToFeaturedItem(ctx, item, type),
                         child: Container(
                           height: 44,
                           padding: const EdgeInsets.symmetric(
@@ -565,33 +521,23 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                             vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [AppTheme.gold, AppTheme.softAmber],
-                            ),
-                            borderRadius: BorderRadius.circular(22),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppTheme.gold.withValues(alpha: 0.45),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
+                            color: CalmTokens.sunshine,
+                            borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.play_arrow_rounded,
+                              const KidIcon(KidIcons.play_arrow_rounded,
                                 size: 20,
                                 color: AppTheme.deepNavy,
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'PLAY',
+                                'Play',
                                 style: AppStyles.nunito(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  color: AppTheme.deepNavy,
+                                  color: CalmTokens.ink,
                                 ),
                               ),
                             ],
@@ -618,7 +564,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppTheme.deepPurple, AppTheme.skyBlue],
+          colors: [AppTheme.skyBlue, AppTheme.skyBlueLight],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -640,15 +586,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     BuildContext context,
     List<CategoryModel> categories,
   ) {
-    final colors = [
-      AppTheme.sunnyYellow,
-      AppTheme.skyBlue,
-      AppTheme.playfulRed,
-      AppTheme.mintGreen,
-      AppTheme.softPurple,
-      AppTheme.softAmber,
-    ];
-
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -658,42 +595,22 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         separatorBuilder: (ctx, idx) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final cat = categories[i];
-          final color = colors[i % colors.length];
           return GestureDetector(
-            onTap: () {
-              if (cat.route != null) context.push(cat.route!);
-            },
+            onTap: () => context.push(_routeForCategory(cat)),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    color.withValues(alpha: 0.28),
-                    color.withValues(alpha: 0.14),
-                  ],
-                ),
+                color: CalmTokens.surfaceCard,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: color.withValues(alpha: 0.4),
-                  width: 1,
-                ),
+                border: Border.all(color: CalmTokens.line),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (cat.iconEmoji != null) ...[
-                    Text(cat.iconEmoji!, style: const TextStyle(fontSize: 16)),
-                    const SizedBox(width: 6),
-                  ],
-                  Text(
-                    cat.name,
-                    style: AppStyles.nunito(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.darkNavy,
-                    ),
-                  ),
-                ],
+              child: Text(
+                cat.name,
+                style: AppStyles.nunito(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: CalmTokens.ink,
+                ),
               ),
             ),
           );
@@ -702,97 +619,44 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  SECTION CARD — tinted shelf container
-  // ═══════════════════════════════════════════════════════════════
+  /// Destination for an Explore category.
+  ///
+  /// Known categories are mapped by slug/name to the app's canonical routes so
+  /// a stale or missing `route` value in the database can never leave a tile
+  /// dead. Unknown categories fall back to their own browse screen.
+  String _routeForCategory(CategoryModel cat) {
+    const bySlug = <String, String>{
+      'explore-books': AppRoutes.books,
+      'explore-storytelling': AppRoutes.storytelling,
+      'explore-music': AppRoutes.music,
+      'explore-my-doctor': AppRoutes.myDoctor,
+      'explore-my-captain': AppRoutes.myCaptain,
+      'explore-habits': AppRoutes.habits,
+    };
+    final slug = cat.slug.trim().toLowerCase();
+    final fromSlug = bySlug[slug];
+    if (fromSlug != null) return fromSlug;
 
-  Widget _sectionCard({required Color color, required Widget child}) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 18),
-      padding: const EdgeInsets.fromLTRB(4, 14, 4, 14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            color.withValues(alpha: 0.28),
-            color.withValues(alpha: 0.12),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: color.withValues(alpha: 0.35),
-          width: 1,
-        ),
-      ),
-      child: child,
-    );
-  }
+    const byName = <String, String>{
+      'books': AppRoutes.books,
+      'audiobooks': AppRoutes.books,
+      'audio books': AppRoutes.books,
+      'music': AppRoutes.music,
+      'anasheed': AppRoutes.music,
+      'storytelling': AppRoutes.storytelling,
+      'stories': AppRoutes.storytelling,
+      'my doctor': AppRoutes.myDoctor,
+      'my captain': AppRoutes.myCaptain,
+      'habits': AppRoutes.habits,
+    };
+    final fromName = byName[cat.name.trim().toLowerCase()];
+    if (fromName != null) return fromName;
 
-  // ═══════════════════════════════════════════════════════════════
-  //  MODERN SHELF HEADER
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _modernShelfHeader({
-    required String emoji,
-    required String title,
-    Color? color,
-  }) {
-    final accent = color ?? AppTheme.sunnyYellow;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Center(
-              child: Text(emoji, style: const TextStyle(fontSize: 17)),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            title,
-            style: AppStyles.baloo2(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.darkNavy,
-            ),
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.darkNavy.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Swipe',
-                  style: AppStyles.nunito(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.darkNavy.withValues(alpha: 0.5),
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 10,
-                  color: AppTheme.darkNavy.withValues(alpha: 0.5),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    final route = cat.route?.trim();
+    if (route != null && route.isNotEmpty) {
+      return route.startsWith('/') ? route : '/$route';
+    }
+    return AppRoutes.categoryBrowse.replaceFirst(':id', cat.id);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -803,35 +667,37 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     BuildContext context,
     BuildContext ctx,
     List<BookModel> books, {
-    required String emoji,
     required String title,
   }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final cardWidth = screenWidth * 0.60;
-    const cardHeight = 118.0;
+    const cardHeight = 126.0;
     _ensureShelfControllers(screenWidth);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _modernShelfHeader(
-          emoji: emoji,
+        CalmSectionHeader(
           title: title,
-          color: _sectionColors[0],
+          onAction: () => context.push(AppRoutes.books),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: cardHeight + 12,
-          child: PageView.builder(
-            physics: const PageScrollPhysics(),
-            padEnds: false,
-            itemCount: books.length,
-            controller: _booksController,
-            itemBuilder: (_, i) => _bookCard(
-              context,
-              books[i],
-              cardWidth: cardWidth,
-              cardHeight: cardHeight,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: SizedBox(
+            height: cardHeight + 12,
+            child: PageView.builder(
+              physics: const PageScrollPhysics(),
+              padEnds: false,
+              itemCount: books.length,
+              controller: _booksController,
+              itemBuilder: (_, i) => _bookCard(
+                context,
+                books[i],
+                cardWidth: cardWidth,
+                cardHeight: cardHeight,
+              ),
             ),
           ),
         ),
@@ -847,9 +713,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   }) {
     final title = book.title;
     final author = book.authors.isNotEmpty ? book.authors.first.name : null;
-    final category = book.categories.isNotEmpty
-        ? book.categories.first.name
-        : null;
     final coverUrl = book.coverUrl;
     final resolvedCover = coverUrl != null
         ? AppConstants.resolveUrl(coverUrl)
@@ -863,17 +726,12 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         child: Container(
           decoration: BoxDecoration(
             color: AppTheme.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
             border: Border.all(
-              color: _sectionColors[0].withValues(alpha: 0.45),
+              color: CalmTokens.line,
               width: 1,
             ),
             boxShadow: [
-              BoxShadow(
-                color: _sectionColors[0].withValues(alpha: 0.45),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
               BoxShadow(
                 color: AppTheme.deepNavy.withValues(alpha: 0.05),
                 blurRadius: 6,
@@ -889,8 +747,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                 height: cardHeight,
                 child: ClipRRect(
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
+                    topLeft: Radius.circular(CalmTokens.radiusCard),
+                    bottomLeft: Radius.circular(CalmTokens.radiusCard),
                   ),
                   child: resolvedCover != null
                       ? cached.CachedNetworkImage(
@@ -900,15 +758,15 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                           memCacheWidth: 300,
                             memCacheHeight: 400,
                           placeholder: (_, _) => _coverFallbackFull(
-                            category ?? '📖',
+                            '📚',
                             _sectionColors[0],
                           ),
                           errorWidget: (_, _, _) => _coverFallbackFull(
-                            category ?? '📖',
+                            '📚',
                             _sectionColors[0],
                           ),
                         )
-                      : _coverFallbackFull(category ?? '📖', _sectionColors[0]),
+                      : _coverFallbackFull('📚', _sectionColors[0]),
                 ),
               ),
 
@@ -956,8 +814,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.menu_book_rounded,
+                            const KidIcon(KidIcons.menu_book_rounded,
                               size: 12,
                               color: AppTheme.deepNavy,
                             ),
@@ -986,7 +843,15 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
 
   Widget _coverFallbackFull(String label, Color bgColor) => Container(
     color: bgColor,
-    child: Center(child: Text(label, style: const TextStyle(fontSize: 36))),
+    child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text(label, style: const TextStyle(fontSize: 32)),
+        ),
+      ),
+    ),
   );
 
   // ═══════════════════════════════════════════════════════════════
@@ -996,34 +861,36 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   Widget _audioBooksShelf(
     BuildContext ctx,
     List<BookModel> audiobooks, {
-    required String emoji,
     required String title,
   }) {
     final screenWidth = MediaQuery.of(ctx).size.width;
     final cardWidth = screenWidth * 0.60;
-    const cardHeight = 118.0;
+    const cardHeight = 126.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _modernShelfHeader(
-          emoji: emoji,
+        CalmSectionHeader(
           title: title,
-          color: _sectionColors[1],
+          onAction: () => ctx.push(AppRoutes.books),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: cardHeight + 12,
-          child: PageView.builder(
-            physics: const PageScrollPhysics(),
-            padEnds: false,
-            itemCount: audiobooks.length,
-            controller: _audioController,
-            itemBuilder: (_, i) => _audioBookCard(
-              ctx,
-              audiobooks[i],
-              cardWidth: cardWidth,
-              cardHeight: cardHeight,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: SizedBox(
+            height: cardHeight + 12,
+            child: PageView.builder(
+              physics: const PageScrollPhysics(),
+              padEnds: false,
+              itemCount: audiobooks.length,
+              controller: _audioController,
+              itemBuilder: (_, i) => _audioBookCard(
+                ctx,
+                audiobooks[i],
+                cardWidth: cardWidth,
+                cardHeight: cardHeight,
+              ),
             ),
           ),
         ),
@@ -1053,17 +920,12 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         child: Container(
           decoration: BoxDecoration(
             color: AppTheme.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
             border: Border.all(
-              color: _sectionColors[1].withValues(alpha: 0.45),
+              color: CalmTokens.line,
               width: 1,
             ),
             boxShadow: [
-              BoxShadow(
-                color: _sectionColors[1].withValues(alpha: 0.45),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
               BoxShadow(
                 color: AppTheme.deepNavy.withValues(alpha: 0.05),
                 blurRadius: 6,
@@ -1079,8 +941,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                 height: cardHeight,
                 child: ClipRRect(
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
+                    topLeft: Radius.circular(CalmTokens.radiusCard),
+                    bottomLeft: Radius.circular(CalmTokens.radiusCard),
                   ),
                   child: resolvedCover != null
                       ? cached.CachedNetworkImage(
@@ -1142,8 +1004,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.headphones_rounded,
+                            const KidIcon(KidIcons.headphones_rounded,
                               size: 12,
                               color: AppTheme.playfulRed,
                             ),
@@ -1176,34 +1037,36 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   Widget _musicShelf(
     BuildContext ctx,
     List<Map<String, dynamic>> tracks, {
-    required String emoji,
     required String title,
   }) {
     final screenWidth = MediaQuery.of(ctx).size.width;
     final cardWidth = screenWidth * 0.60;
-    const cardHeight = 118.0;
+    const cardHeight = 126.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _modernShelfHeader(
-          emoji: emoji,
+        CalmSectionHeader(
           title: title,
-          color: _sectionColors[2],
+          onAction: () => ctx.push(AppRoutes.music),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: cardHeight + 12,
-          child: PageView.builder(
-            physics: const PageScrollPhysics(),
-            padEnds: false,
-            itemCount: tracks.length,
-            controller: _musicController,
-            itemBuilder: (_, i) => _musicCard(
-              ctx,
-              tracks[i],
-              cardWidth: cardWidth,
-              cardHeight: cardHeight,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: SizedBox(
+            height: cardHeight + 12,
+            child: PageView.builder(
+              physics: const PageScrollPhysics(),
+              padEnds: false,
+              itemCount: tracks.length,
+              controller: _musicController,
+              itemBuilder: (_, i) => _musicCard(
+                ctx,
+                tracks[i],
+                cardWidth: cardWidth,
+                cardHeight: cardHeight,
+              ),
             ),
           ),
         ),
@@ -1227,21 +1090,21 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: GestureDetector(
-        onTap: () => ctx.push(AppRoutes.music),
+        onTap: () {
+          ctx.push(
+            AppRoutes.musicPlayer,
+            extra: track,
+          );
+        },
         child: Container(
           decoration: BoxDecoration(
             color: AppTheme.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
             border: Border.all(
-              color: _sectionColors[2].withValues(alpha: 0.45),
+              color: CalmTokens.line,
               width: 1,
             ),
             boxShadow: [
-              BoxShadow(
-                color: _sectionColors[2].withValues(alpha: 0.45),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
               BoxShadow(
                 color: AppTheme.deepNavy.withValues(alpha: 0.05),
                 blurRadius: 6,
@@ -1257,8 +1120,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                 height: cardHeight,
                 child: ClipRRect(
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
+                    topLeft: Radius.circular(CalmTokens.radiusCard),
+                    bottomLeft: Radius.circular(CalmTokens.radiusCard),
                   ),
                   child: resolvedCover != null
                       ? cached.CachedNetworkImage(
@@ -1320,8 +1183,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.music_note_rounded,
+                            const KidIcon(KidIcons.music_note_rounded,
                               size: 12,
                               color: AppTheme.deepNavy,
                             ),
@@ -1354,34 +1216,36 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   Widget _storiesShelf(
     BuildContext ctx,
     List<Map<String, dynamic>> stories, {
-    required String emoji,
     required String title,
   }) {
     final screenWidth = MediaQuery.of(ctx).size.width;
     final cardWidth = screenWidth * 0.60;
-    const cardHeight = 118.0;
+    const cardHeight = 126.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _modernShelfHeader(
-          emoji: emoji,
+        CalmSectionHeader(
           title: title,
-          color: _sectionColors[3],
+          onAction: () => ctx.push(AppRoutes.storytelling),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: cardHeight + 12,
-          child: PageView.builder(
-            physics: const PageScrollPhysics(),
-            padEnds: false,
-            itemCount: stories.length,
-            controller: _storiesController,
-            itemBuilder: (_, i) => _storyCard(
-              ctx,
-              stories[i],
-              cardWidth: cardWidth,
-              cardHeight: cardHeight,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: SizedBox(
+            height: cardHeight + 12,
+            child: PageView.builder(
+              physics: const PageScrollPhysics(),
+              padEnds: false,
+              itemCount: stories.length,
+              controller: _storiesController,
+              itemBuilder: (_, i) => _storyCard(
+                ctx,
+                stories[i],
+                cardWidth: cardWidth,
+                cardHeight: cardHeight,
+              ),
             ),
           ),
         ),
@@ -1405,21 +1269,23 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: GestureDetector(
-        onTap: () => ctx.push(AppRoutes.storytelling),
+        onTap: () {
+          final storyId = _s(story['id']);
+          if (storyId != null && storyId.isNotEmpty) {
+            ctx.push(AppRoutes.storyDetail.replaceFirst(':id', storyId));
+          } else {
+            ctx.push(AppRoutes.storytelling);
+          }
+        },
         child: Container(
           decoration: BoxDecoration(
             color: AppTheme.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
             border: Border.all(
-              color: _sectionColors[3].withValues(alpha: 0.45),
+              color: CalmTokens.line,
               width: 1,
             ),
             boxShadow: [
-              BoxShadow(
-                color: _sectionColors[3].withValues(alpha: 0.45),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
               BoxShadow(
                 color: AppTheme.deepNavy.withValues(alpha: 0.05),
                 blurRadius: 6,
@@ -1435,8 +1301,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                 height: cardHeight,
                 child: ClipRRect(
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
+                    topLeft: Radius.circular(CalmTokens.radiusCard),
+                    bottomLeft: Radius.circular(CalmTokens.radiusCard),
                   ),
                   child: resolvedCover != null
                       ? cached.CachedNetworkImage(
@@ -1498,10 +1364,9 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.auto_stories_rounded,
+                            const KidIcon(KidIcons.auto_stories_rounded,
                               size: 12,
-                              color: AppTheme.deepPurple,
+                              color: AppTheme.skyBlue,
                             ),
                             const SizedBox(width: 5),
                             Text(
@@ -1509,7 +1374,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                               style: AppStyles.nunito(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.deepPurple,
+                                color: AppTheme.skyBlue,
                               ),
                             ),
                           ],
@@ -1531,58 +1396,58 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   // ═══════════════════════════════════════════════════════════════
 
   Widget _exploreGrid(BuildContext context, List<CategoryModel> categories) {
-    final colors = [
-      AppTheme.sunnyYellow,
-      AppTheme.skyBlue,
-      AppTheme.playfulRed,
-      AppTheme.mintGreen,
-      AppTheme.softPurple,
-      AppTheme.softAmber,
-    ];
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: List.generate(categories.length, (i) {
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: categories.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 1.35,
+        ),
+        itemBuilder: (context, i) {
           final cat = categories[i];
-          final color = colors[i % colors.length];
           return GestureDetector(
-            onTap: () {
-              if (cat.route != null) context.push(cat.route!);
-            },
+            onTap: () => context.push(_routeForCategory(cat)),
             child: Container(
-              width: (MediaQuery.of(context).size.width - 42) / 2,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    color.withValues(alpha: 0.35),
-                    color.withValues(alpha: 0.15),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: color.withValues(alpha: 0.3),
-                  width: 1,
-                ),
+                color: CalmTokens.surfaceCard,
+                borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
+                border: Border.all(color: CalmTokens.line),
+                boxShadow: CalmTokens.cardShadow,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (cat.iconEmoji != null)
-                    Text(cat.iconEmoji!, style: const TextStyle(fontSize: 28)),
-                  const SizedBox(height: 6),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: CalmTokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        cat.iconEmoji!,
+                        style: const TextStyle(fontSize: 17),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
                   Text(
                     cat.name,
                     style: AppStyles.baloo2(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.darkNavy,
+                      color: CalmTokens.ink,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   if (cat.description != null &&
                       cat.description!.isNotEmpty) ...[
@@ -1592,7 +1457,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                       style: AppStyles.nunito(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.charcoal,
+                        color: CalmTokens.inkMuted,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -1602,7 +1467,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
               ),
             ),
           );
-        }),
+        },
       ),
     );
   }

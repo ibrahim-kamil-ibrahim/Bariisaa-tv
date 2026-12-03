@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -84,7 +84,11 @@ export default function BookFormPage() {
     enabled: isEdit,
   });
 
-  const { data: categoriesData } = useQuery({
+  const {
+    data: categoriesData,
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+  } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.get('/categories', { params: { limit: 200 } }).then((r) => r.data.data),
   });
@@ -322,12 +326,41 @@ export default function BookFormPage() {
                       render={({ field }) => (
                         <Autocomplete
                           multiple
+                          loading={categoriesLoading}
                           options={categories}
                           getOptionLabel={(o) => o.name}
                           isOptionEqualToValue={(option, value) => option.id === value.id}
                           value={categories.filter((c) => field.value.includes(c.id))}
                           onChange={(_, newVal) => field.onChange(newVal.map((v) => v.id))}
-                          renderInput={(params) => <TextField {...params} label="Categories" />}
+                          noOptionsText={
+                            categoriesError
+                              ? 'Failed to load categories'
+                              : 'No book categories yet'
+                          }
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              label="Categories"
+                              error={categoriesError}
+                              helperText={
+                                categoriesError
+                                  ? 'Could not load categories. Refresh the page to retry.'
+                                  : (!categoriesLoading && categories.length === 0)
+                                    ? (
+                                      <span>
+                                        No book categories yet.{' '}
+                                        <Link
+                                          to="/categories"
+                                          style={{ textDecoration: 'underline', fontWeight: 600 }}
+                                        >
+                                          Create one in Categories
+                                        </Link>
+                                      </span>
+                                    )
+                                    : undefined
+                              }
+                            />
+                          )}
                         />
                       )}
                     />

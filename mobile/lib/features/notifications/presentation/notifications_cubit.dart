@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/notifications_state.dart';
@@ -25,7 +26,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       );
     } catch (e) {
       if (isClosed) return;
-      emit(NotificationsError('Failed to load notifications: $e'));
+      emit(NotificationsError(mapApiError(e).message));
     }
   }
 

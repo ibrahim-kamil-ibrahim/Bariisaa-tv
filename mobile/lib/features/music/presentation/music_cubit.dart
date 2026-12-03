@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/music_state.dart';
 import '../data/music_repository.dart';
@@ -16,7 +17,7 @@ class MusicCubit extends Cubit<MusicState> {
       ]);
       emit(MusicLoaded(music: results[0], genres: results[1]));
     } catch (e) {
-      emit(MusicError('Failed to load music: $e'));
+      emit(MusicError(mapApiError(e).message));
     }
   }
 

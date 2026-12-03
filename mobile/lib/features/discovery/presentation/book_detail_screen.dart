@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -7,12 +8,15 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
+import '../../../shared/animations/animated_widgets.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../data/discovery_repository.dart';
 import '../presentation/book_detail_cubit.dart';
 import '../domain/book_detail_state.dart';
 import '../../screen_theme/themed_screen_scaffold.dart';
+import '../../offline/presentation/offline_cubit.dart';
 
 class BookDetailScreen extends StatelessWidget {
   final String bookId;
@@ -75,13 +79,14 @@ class _BookDetailContent extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
-        color: AppTheme.darkNavy,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        color: CalmTokens.surfaceCard,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: const Border(top: BorderSide(color: CalmTokens.line)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.darkNavy.withValues(alpha: 0.3),
-            blurRadius: 24,
-            offset: const Offset(0, -6),
+            color: CalmTokens.ink.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
           ),
         ],
       ),
@@ -91,93 +96,28 @@ class _BookDetailContent extends StatelessWidget {
           children: [
             if (hasAudio) ...[
               Expanded(
-                child: GestureDetector(
-                  onTap: () => context.push(AppRoutes.audioPlayer, extra: book),
-                  child: Container(
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.gold, Color(0xFFFFC93D)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.gold.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.headphones_rounded,
-                          size: 22,
-                          color: AppTheme.deepNavy,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Listen',
-                          style: AppStyles.nunito(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.deepNavy,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                child: AnimatedPrimaryButton(
+                  label: 'Listen',
+                  icon: KidIcons.headphones_rounded,
+                  height: 52,
+                  backgroundColor: CalmTokens.sunshine,
+                  textColor: CalmTokens.ink,
+                  onPressed: () =>
+                      context.push(AppRoutes.audioPlayer, extra: book),
                 ),
               ),
               if (hasPdf) const SizedBox(width: 12),
             ],
             if (hasPdf)
               Expanded(
-                child: GestureDetector(
-                  onTap: () =>
+                child: AnimatedSecondaryButton(
+                  label: 'Read',
+                  icon: KidIcons.menu_book_rounded,
+                  height: 52,
+                  textColor: CalmTokens.ink,
+                  borderColor: CalmTokens.lineStrong,
+                  onPressed: () =>
                       context.push(AppRoutes.ebookReader, extra: book),
-                  child: Container(
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.skyBlue, AppTheme.skyBlue],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.skyBlue.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.menu_book_rounded,
-                          size: 22,
-                          color: AppTheme.white,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Read',
-                          style: AppStyles.nunito(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
           ],
@@ -197,7 +137,7 @@ class _BookDetailContent extends StatelessWidget {
           expandedHeight: 380,
           pinned: true,
           stretch: true,
-          backgroundColor: AppTheme.darkNavy,
+          backgroundColor: Colors.transparent,
           flexibleSpace: FlexibleSpaceBar(
             background: Stack(
               fit: StackFit.expand,
@@ -226,38 +166,24 @@ class _BookDetailContent extends StatelessWidget {
                               ),
                             ),
                             errorWidget: (_, _, _) => Container(
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    AppTheme.sunnyYellow,
-                                    AppTheme.skyBlue,
-                                  ],
-                                ),
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  '📖',
-                                  style: TextStyle(fontSize: 64),
-                                ),
-                              ),
-                            ),
+  color: CalmTokens.surfaceMuted,
+  child: const Center(
+    child: KidIcon(KidIcons.menu_book_rounded,
+      size: 48,
+      color: CalmTokens.inkFaint,
+    ),
+  ),
+),
                           )
                         : Container(
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppTheme.sunnyYellow,
-                                  AppTheme.skyBlue,
-                                ],
-                              ),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                '📖',
-                                style: TextStyle(fontSize: 64),
-                              ),
-                            ),
-                          );
+  color: CalmTokens.surfaceMuted,
+  child: const Center(
+    child: KidIcon(KidIcons.menu_book_rounded,
+      size: 48,
+      color: CalmTokens.inkFaint,
+    ),
+  ),
+);
                   },
                 ),
                 const DecoratedBox(
@@ -295,7 +221,8 @@ class _BookDetailContent extends StatelessWidget {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.gold.withValues(alpha: 0.9),
+                                    color: CalmTokens.surfaceCard
+                                        .withValues(alpha: 0.92),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
@@ -303,7 +230,7 @@ class _BookDetailContent extends StatelessWidget {
                                     style: AppStyles.nunito(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: AppTheme.deepNavy,
+                                      color: CalmTokens.ink,
                                     ),
                                   ),
                                 ),
@@ -351,8 +278,7 @@ class _BookDetailContent extends StatelessWidget {
                   color: AppTheme.darkNavy.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
+                child: const KidIcon(KidIcons.arrow_back_rounded,
                   size: 24,
                   color: AppTheme.white,
                 ),
@@ -369,51 +295,58 @@ class _BookDetailContent extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    ...List.generate(
-                      5,
-                      (i) => Padding(
-                        padding: const EdgeInsets.only(right: 2),
-                        child: Icon(
-                          i < book.avgRating.round()
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
-                          color: AppTheme.gold,
-                          size: 26,
+                    if (book.ratingCount > 0) ...[
+                      ...List.generate(
+                        5,
+                        (i) => Padding(
+                          padding: const EdgeInsets.only(right: 2),
+                          child: KidIcon(i < book.avgRating.round()
+                                ? KidIcons.star_rounded
+                                : KidIcons.star_border_rounded,
+                            color: AppTheme.gold,
+                            size: 24,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      book.avgRating.toStringAsFixed(1),
-                      style: AppStyles.baloo2(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.darkNavy,
+                      const SizedBox(width: 8),
+                      Text(
+                        book.avgRating.toStringAsFixed(1),
+                        style: AppStyles.baloo2(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.darkNavy,
+                        ),
                       ),
-                    ),
-                    if (book.ratingCount > 0) ...[
                       const SizedBox(width: 4),
                       Text(
                         '(${book.ratingCount})',
                         style: AppStyles.nunito(
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.charcoal,
+                          color: CalmTokens.inkMuted,
                         ),
                       ),
-                    ],
+                    ] else
+                      Text(
+                        'No ratings yet',
+                        style: AppStyles.nunito(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: CalmTokens.inkMuted,
+                        ),
+                      ),
                     const Spacer(),
                     if (book.isPremium)
                       _BadgeChip(
                         label: 'Premium',
-                        icon: Icons.workspace_premium_rounded,
+                        icon: KidIcons.workspace_premium_rounded,
                         background: AppTheme.gold,
                         foreground: AppTheme.deepNavy,
                       ),
                     if (book.isFree)
                       _BadgeChip(
                         label: 'Free',
-                        icon: Icons.redeem_rounded,
+                        icon: KidIcons.redeem_rounded,
                         background: AppTheme.mintGreen,
                         foreground: AppTheme.deepNavy,
                       ),
@@ -421,7 +354,7 @@ class _BookDetailContent extends StatelessWidget {
                       const SizedBox(width: 8),
                     _BadgeChip(
                       label: '${book.viewCount} views',
-                      icon: Icons.remove_red_eye_rounded,
+                      icon: KidIcons.remove_red_eye_rounded,
                       background: AppTheme.white,
                       foreground: AppTheme.charcoal,
                     ),
@@ -439,21 +372,7 @@ class _BookDetailContent extends StatelessWidget {
                 const SizedBox(height: 24),
 
                 GestureDetector(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Coming soon! 📥',
-                          style: AppStyles.nunito(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.white,
-                          ),
-                        ),
-                        backgroundColor: AppTheme.skyBlue,
-                      ),
-                    );
-                  },
+                  onTap: () => _showDownloadDialog(context, book),
                   child: Container(
                     height: 56,
                     alignment: Alignment.center,
@@ -475,8 +394,7 @@ class _BookDetailContent extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.download_rounded,
+                        const KidIcon(KidIcons.download_rounded,
                           size: 22,
                           color: AppTheme.skyBlue,
                         ),
@@ -501,7 +419,7 @@ class _BookDetailContent extends StatelessWidget {
                 if (state.relatedBooks.isNotEmpty) ...[
                   const SizedBox(height: 28),
                   FunSectionHeader(
-                    icon: Icons.auto_stories,
+                    icon: KidIcons.auto_stories,
                     title: 'You Might Also Like',
                     iconColor: AppTheme.skyBlue,
                   ),
@@ -516,6 +434,9 @@ class _BookDetailContent extends StatelessWidget {
                         final resolvedRelatedCover = related.coverUrl != null
                             ? AppConstants.resolveUrl(related.coverUrl!)
                             : null;
+                        final isRelatedDownloaded = context
+                            .watch<OfflineCubit>()
+                            .isBookDownloaded(related.id);
                         return Padding(
                           padding: const EdgeInsets.only(right: 14),
                           child: KidsBookCard(
@@ -526,6 +447,7 @@ class _BookDetailContent extends StatelessWidget {
                                 : null,
                             rating: related.avgRating,
                             isAudio: related.audioFile != null,
+                            isDownloaded: isRelatedDownloaded,
                             onTap: () => context.push(
                               AppRoutes.bookDetail.replaceFirst(
                                 ':id',
@@ -547,10 +469,11 @@ class _BookDetailContent extends StatelessWidget {
   }
 
   Widget _buildReviewTile(BuildContext context, ReviewModel review) {
-    final hasAvatar = review.user.avatarUrl != null &&
-        review.user.avatarUrl!.trim().isNotEmpty;
-    final resolvedAvatar =
-        hasAvatar ? AppConstants.resolveUrl(review.user.avatarUrl!) : null;
+    final avatarValue = review.user.avatarUrl?.trim() ?? '';
+    final avatarEmoji = AppConstants.avatarEmoji(avatarValue);
+    final resolvedAvatar = AppConstants.isImageAvatar(avatarValue)
+        ? AppConstants.resolveUrl(avatarValue)
+        : null;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -565,11 +488,12 @@ class _BookDetailContent extends StatelessWidget {
                 resolvedAvatar != null ? CachedNetworkImageProvider(resolvedAvatar) : null,
             child: resolvedAvatar == null
                 ? Text(
-                    review.user.name.isNotEmpty
-                        ? review.user.name[0].toUpperCase()
-                        : '?',
+                    avatarEmoji ??
+                        (review.user.name.isNotEmpty
+                            ? review.user.name[0].toUpperCase()
+                            : '?'),
                     style: AppStyles.nunito(
-                      fontSize: 18,
+                      fontSize: avatarEmoji != null ? 20 : 18,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.darkNavy,
                     ),
@@ -595,10 +519,9 @@ class _BookDetailContent extends StatelessWidget {
                     Row(
                       children: List.generate(
                         5,
-                        (i) => Icon(
-                          i < review.rating.round()
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
+                        (i) => KidIcon(i < review.rating.round()
+                              ? KidIcons.star_rounded
+                              : KidIcons.star_border_rounded,
                           color: AppTheme.gold,
                           size: 16,
                         ),
@@ -632,134 +555,45 @@ class _BookDetailContent extends StatelessWidget {
     final hasPdf = book.pdfFile != null;
     if (!hasAudio && !hasPdf) return const SizedBox.shrink();
 
-    // Check if content is locked for this user
     final isContentLocked = book.isLocked ?? false;
+
+    void open(String route, Object extra) {
+      if (isContentLocked) {
+        context.go(AppRoutes.paywall);
+      } else {
+        context.push(route, extra: extra);
+      }
+    }
 
     return Row(
       children: [
         if (hasAudio)
           Expanded(
-            child: GestureDetector(
-              onTap: isContentLocked
-                  ? () => context.go(AppRoutes.paywall)
-                  : () => context.push(AppRoutes.audioPlayer, extra: book),
-              child: Container(
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: isContentLocked
-                      ? LinearGradient(
-                          colors: [AppTheme.skyBlue, AppTheme.skyBlue],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : const LinearGradient(
-                          colors: [AppTheme.gold, Color(0xFFFFC93D)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: isContentLocked
-                      ? [
-                          BoxShadow(
-                            color: AppTheme.skyBlue.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : [
-                          BoxShadow(
-                            color: AppTheme.gold.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.headphones_rounded,
-                      size: 22,
-                      color: AppTheme.deepNavy,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isContentLocked
-                          ? 'Subscribe to Listen'
-                          : 'Listen',
-                      style: AppStyles.nunito(
-                        fontSize: isContentLocked ? 14 : 17,
-                        fontWeight: FontWeight.w800,
-                        color: isContentLocked ? AppTheme.charcoal : AppTheme.deepNavy,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: AnimatedPrimaryButton(
+              label: isContentLocked ? 'Parent can unlock' : 'Listen',
+              icon: isContentLocked
+                  ? KidIcons.lock_rounded
+                  : KidIcons.headphones_rounded,
+              height: 54,
+              backgroundColor: isContentLocked
+                  ? CalmTokens.surfaceMuted
+                  : CalmTokens.sunshine,
+              textColor: CalmTokens.ink,
+              onPressed: () => open(AppRoutes.audioPlayer, book),
             ),
           ),
         if (hasAudio && hasPdf) const SizedBox(width: 12),
         if (hasPdf)
           Expanded(
-            child: GestureDetector(
-              onTap: isContentLocked
-                  ? () => context.go(AppRoutes.paywall)
-                  : () => context.push(AppRoutes.ebookReader, extra: book),
-              child: Container(
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: isContentLocked
-                      ? LinearGradient(
-                          colors: [AppTheme.skyBlue, AppTheme.skyBlue],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : const LinearGradient(
-                          colors: [AppTheme.skyBlue, AppTheme.skyBlue],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: isContentLocked
-                      ? [
-                          BoxShadow(
-                            color: AppTheme.skyBlue.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : [
-                          BoxShadow(
-                            color: AppTheme.skyBlue.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.menu_book_rounded,
-                      size: 22,
-                      color: isContentLocked ? AppTheme.charcoal : AppTheme.white,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isContentLocked
-                          ? 'Subscribe to Read'
-                          : 'Read',
-                      style: AppStyles.nunito(
-                        fontSize: isContentLocked ? 14 : 17,
-                        fontWeight: FontWeight.w800,
-                        color: isContentLocked ? AppTheme.charcoal : AppTheme.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: AnimatedSecondaryButton(
+              label: isContentLocked ? 'Parent can unlock' : 'Read',
+              icon: isContentLocked
+                  ? KidIcons.lock_rounded
+                  : KidIcons.menu_book_rounded,
+              height: 54,
+              textColor: CalmTokens.ink,
+              borderColor: CalmTokens.lineStrong,
+              onPressed: () => open(AppRoutes.ebookReader, book),
             ),
           ),
       ],
@@ -772,7 +606,7 @@ class _BookDetailContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FunSectionHeader(
-          icon: Icons.chat_bubble_outline,
+          icon: KidIcons.chat_bubble_outline,
           title: 'Reviews',
           iconColor: AppTheme.playfulRed,
           onSeeAll: () => context.push(
@@ -796,6 +630,268 @@ class _BookDetailContent extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+
+  void _showDownloadDialog(BuildContext context, BookModel book) {
+    final offlineCubit = context.read<OfflineCubit>();
+    final isPdfDownloaded = offlineCubit.isDownloaded(book.id, 'pdf');
+    final isAudioDownloaded = offlineCubit.isDownloaded(book.id, 'audio');
+
+    final hasPdf =
+        book.pdfFile?.fileUrl != null && book.pdfFile!.fileUrl.isNotEmpty;
+    final hasAudio =
+        book.audioFile?.fileUrl != null && book.audioFile!.fileUrl.isNotEmpty;
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      backgroundColor: AppTheme.white,
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppTheme.softGrey,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Download for Offline',
+                  style: AppStyles.baloo2(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.darkNavy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Enjoy "${book.title}" even when there is no internet connection.',
+                  style: AppStyles.nunito(
+                    fontSize: 14,
+                    color: AppTheme.charcoal,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (hasPdf) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: CalmTokens.surfaceMuted,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: CalmTokens.line,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppTheme.skyBlue.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const KidIcon(KidIcons.menu_book_rounded,
+                            color: AppTheme.skyBlue,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'E-Book (PDF)',
+                                style: AppStyles.nunito(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.darkNavy,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isPdfDownloaded
+                                    ? 'Ready to read offline ✅'
+                                    : (book.pdfFile?.fileSizeBytes != null &&
+                                            book.pdfFile!.fileSizeBytes > 0
+                                        ? '${(book.pdfFile!.fileSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+                                        : 'PDF book document'),
+                                style: AppStyles.nunito(
+                                  fontSize: 13,
+                                  color: AppTheme.charcoal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (isPdfDownloaded)
+                          const KidIcon(KidIcons.check_circle_rounded,
+                            color: AppTheme.mintGreen,
+                            size: 28,
+                          )
+                        else
+                          ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              offlineCubit.startDownload(book, 'pdf');
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                      'Downloading "${book.title}" (PDF)... 📥'),
+                                  backgroundColor: AppTheme.skyBlue,
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.skyBlue,
+                              foregroundColor: AppTheme.white,
+                              minimumSize: const Size(0, 36),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
+                            child: const Text('Download'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (hasAudio) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: CalmTokens.surfaceMuted,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: CalmTokens.line,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppTheme.sunnyYellow.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const KidIcon(KidIcons.headphones_rounded,
+                            color: AppTheme.darkNavy,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Audiobook (Audio)',
+                                style: AppStyles.nunito(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.darkNavy,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isAudioDownloaded
+                                    ? 'Ready to listen offline ✅'
+                                    : (book.audioFile?.fileSizeBytes != null &&
+                                            book.audioFile!.fileSizeBytes > 0
+                                        ? '${(book.audioFile!.fileSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+                                        : 'Audio recording'),
+                                style: AppStyles.nunito(
+                                  fontSize: 13,
+                                  color: AppTheme.charcoal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (isAudioDownloaded)
+                          const KidIcon(KidIcons.check_circle_rounded,
+                            color: AppTheme.mintGreen,
+                            size: 28,
+                          )
+                        else
+                          ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              offlineCubit.startDownload(book, 'audio');
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                      'Downloading "${book.title}" (Audio)... 📥'),
+                                  backgroundColor: AppTheme.sunnyYellow,
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.sunnyYellow,
+                              foregroundColor: AppTheme.deepNavy,
+                              minimumSize: const Size(0, 36),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
+                            child: const Text('Download'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (!hasPdf && !hasAudio)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      'No offline media available for this title.',
+                      style: AppStyles.nunito(
+                          fontSize: 15, color: AppTheme.charcoal),
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.center,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      context.push(AppRoutes.downloads);
+                    },
+                    icon: const KidIcon(KidIcons.folder_open_rounded, size: 18),
+                    label: const Text('View All Downloads'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -825,13 +921,12 @@ class _AboutBookSectionState extends State<_AboutBookSection> {
           width: 1,
         ),
         boxShadow: [
-          AppTheme.clayShadow(
-            color: AppTheme.deepNavy.withValues(alpha: 0.08),
-            blur: 16,
-            dy: 6,
-            spread: -3,
-          ).first,
-        ],
+          BoxShadow(
+              color: CalmTokens.ink.withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+            ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -856,8 +951,7 @@ class _AboutBookSectionState extends State<_AboutBookSection> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Center(
-                      child: Icon(
-                        Icons.menu_book_rounded,
+                      child: KidIcon(KidIcons.menu_book_rounded,
                         size: 18,
                         color: AppTheme.deepNavy,
                       ),
@@ -878,8 +972,7 @@ class _AboutBookSectionState extends State<_AboutBookSection> {
                     AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
                       duration: const Duration(milliseconds: 200),
-                      child: const Icon(
-                        Icons.expand_more_rounded,
+                      child: const KidIcon(KidIcons.expand_more_rounded,
                         size: 24,
                         color: AppTheme.charcoal,
                       ),
@@ -956,7 +1049,7 @@ class _BadgeChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: foreground),
+          KidIcon(icon, size: 14, color: foreground),
           const SizedBox(width: 4),
           Text(
             label,

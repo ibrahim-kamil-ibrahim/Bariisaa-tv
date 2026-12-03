@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:naik_mobile/core/network/api_error.dart';
+import '../../../core/di/injection.dart';
+import '../../offline/data/offline_repository.dart';
 import '../domain/ebook_reader_state.dart';
 import '../data/ebook_reader_repository.dart';
 import '../../../shared/models/models.dart';
@@ -15,10 +19,14 @@ class EbookReaderCubit extends Cubit<EbookReaderState> {
   Future<void> loadBook(BookModel book) async {
     emit(EbookReaderLoading());
     try {
-      final pdfUrl = book.pdfFile?.fileUrl;
-      String? localPath;
-      if (pdfUrl != null) {
-        localPath = await _repository.downloadPdf(pdfUrl);
+      final offlinePath =
+          await getIt<OfflineRepository>().getLocalFilePath(book.id, 'pdf');
+      String? localPath = offlinePath;
+      if (localPath == null || !File(localPath).existsSync()) {
+        final pdfUrl = book.pdfFile?.fileUrl;
+        if (pdfUrl != null) {
+          localPath = await _repository.downloadPdf(pdfUrl);
+        }
       }
       final bookmarks = await _repository.getBookmarks(book.id);
       if (isClosed) return;
@@ -32,7 +40,7 @@ class EbookReaderCubit extends Cubit<EbookReaderState> {
       _startProgressSync(book.id);
     } catch (e) {
       if (isClosed) return;
-      emit(EbookReaderError('Failed to load ebook: $e'));
+      emit(EbookReaderError(mapApiError(e).message));
     }
   }
 
@@ -115,7 +123,7 @@ class EbookReaderCubit extends Cubit<EbookReaderState> {
 
   void _startProgressSync(String bookId) {
     _progressTimer?.cancel();
-    int? _lastSyncedPage;
+    int? lastSyncedPage;
     _progressTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       if (isClosed) {
         _progressTimer?.cancel();
@@ -123,8 +131,8 @@ class EbookReaderCubit extends Cubit<EbookReaderState> {
       }
       if (state is EbookReaderLoaded) {
         final loaded = state as EbookReaderLoaded;
-        if (loaded.currentPage == _lastSyncedPage) return;
-        _lastSyncedPage = loaded.currentPage;
+        if (loaded.currentPage == lastSyncedPage) return;
+        lastSyncedPage = loaded.currentPage;
         _repository.saveProgress(
           bookId: bookId,
           position: loaded.currentPage.toString(),

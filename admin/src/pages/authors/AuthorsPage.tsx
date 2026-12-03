@@ -313,7 +313,7 @@ function AuthorDetailDialog({ author, onClose, onEdit }: { author: Author | null
   }));
 
   return (
-    <Dialog open={!!author} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
+    <Dialog open={!!author} onClose={onClose} disableRestoreFocus maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
       {author && (
         <>
           {/* Cover photo banner */}
@@ -464,6 +464,7 @@ function FullscreenImageDialog({ author, onClose }: { author: Author | null; onC
     <Dialog
       open={!!author}
       onClose={onClose}
+      disableRestoreFocus
       maxWidth="lg"
       fullWidth
       PaperProps={{
@@ -644,6 +645,7 @@ export default function AuthorsPage() {
         if (formPhotoFile) {
           const res = await api.put(`/authors/${editItem.id}/photo`, createPhotoFormData(), {
             headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 120000,
           });
           photoUrl = res.data.data?.photoUrl || photoUrl;
         }
@@ -655,6 +657,7 @@ export default function AuthorsPage() {
         if (formPhotoFile && authorId) {
           await api.put(`/authors/${authorId}/photo`, createPhotoFormData(), {
             headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 120000,
           });
         }
         handleClose();
@@ -812,7 +815,7 @@ export default function AuthorsPage() {
         )}
 
         {/* Author Form Modal */}
-        <Dialog open={dialogOpen} onClose={handleClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+        <Dialog open={dialogOpen} onClose={handleClose} disableRestoreFocus maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
           <DialogTitle sx={{ fontWeight: 700 }}>
             {editItem ? 'Edit Author' : 'Add Author'}
           </DialogTitle>
@@ -888,7 +891,7 @@ export default function AuthorsPage() {
         />
 
         {/* Delete Confirmation Dialog */}
-        <Dialog open={!!deleteId} onClose={() => setDeleteId(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+        <Dialog open={!!deleteId} onClose={() => setDeleteId(null)} disableRestoreFocus maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
           <DialogTitle sx={{ fontWeight: 700 }}>Delete Author?</DialogTitle>
           <DialogContent>
             <Typography variant="body2" color="text.secondary">
@@ -904,7 +907,7 @@ export default function AuthorsPage() {
         </Dialog>
 
         {/* Bulk delete dialog */}
-        <Dialog open={bulkDeleteDialog} onClose={() => setBulkDeleteDialog(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+        <Dialog open={bulkDeleteDialog} onClose={() => setBulkDeleteDialog(false)} disableRestoreFocus maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
           <DialogTitle sx={{ fontWeight: 700 }}>Delete {selectedIds.length} Authors?</DialogTitle>
           <DialogContent>
             <Typography variant="body2" color="text.secondary">This action cannot be undone.</Typography>

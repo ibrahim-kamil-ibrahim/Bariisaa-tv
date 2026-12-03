@@ -1,8 +1,7 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../presentation/reviews_cubit.dart';
@@ -31,8 +30,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: BariisaaAppBar(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
         title: 'Write Review',
       ),
       body: BlocConsumer<ReviewsCubit, ReviewsState>(
@@ -41,7 +40,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('✅ Review submitted!'),
-                backgroundColor: AppTheme.freshGreen,
+                backgroundColor: AppTheme.mintGreen,
               ),
             );
             Navigator.pop(context);
@@ -90,8 +89,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                           onTap: () => setState(() => _rating = star),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Icon(
-                              star <= _rating ? Icons.star : Icons.star_border,
+                            child: AppIcon(star <= _rating ? AppIcons.star : AppIcons.star_border,
                               color: Colors.amber,
                               size: 48,
                             ),

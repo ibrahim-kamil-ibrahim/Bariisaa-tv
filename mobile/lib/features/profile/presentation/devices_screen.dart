@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
-import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../presentation/profile_cubit.dart';
@@ -25,8 +23,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: BariisaaAppBar(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
         title: 'Devices',
       ),
       body: BlocBuilder<ProfileCubit, ProfileState>(
@@ -74,7 +72,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
                               style: AppStyles.nunito(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: AppTheme.creamText,
+                                color: AppTheme.darkNavy,
                               ),
                             ),
                             Text(
@@ -82,7 +80,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
                               style: AppStyles.nunito(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: AppTheme.creamText,
+                                color: AppTheme.darkNavy,
                               ),
                             ),
                           ],
@@ -120,7 +118,11 @@ class _DevicesScreenState extends State<DevicesScreen> {
     );
   }
 
-  void _confirmRemove(BuildContext context, String deviceId) {
+  Future<void> _confirmRemove(BuildContext context, String deviceId) async {
+    final verified = await ParentalGate.verify(context, title: 'Manage Devices');
+    if (!verified || !mounted) return;
+
+    if (!context.mounted) return;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -130,7 +132,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
           style: AppStyles.baloo2(
             fontSize: 24,
             fontWeight: FontWeight.w700,
-            color: AppTheme.creamText,
+            color: AppTheme.darkNavy,
           ),
         ),
         content: Text(
@@ -138,7 +140,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
           style: AppStyles.nunito(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: AppTheme.creamText,
+            color: AppTheme.darkNavy,
           ),
         ),
         actions: [
@@ -149,7 +151,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
               style: AppStyles.nunito(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.creamText,
+                color: AppTheme.darkNavy,
               ),
             ),
           ),

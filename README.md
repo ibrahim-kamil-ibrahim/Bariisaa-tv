@@ -4,7 +4,7 @@
 
 ### Audio Book & E-Book Platform
 
-A full-stack children's audio book and e-book platform with a **Flutter** mobile app, **Node.js/Express** backend API, and **React** admin panel. Designed for kids with a playful, colorful UI and parental controls. Auth-free mobile experience — users jump straight into content.
+A full-stack children's audio book and e-book platform with a **Flutter** mobile app, **Node.js/Express** backend API, and **React** admin panel. Designed for kids with a calm, kid-safe UI (neutral surfaces, ink type, one brand accent per screen), parental controls and no dark patterns. Guests can browse without an account; signing in unlocks profile sync, subscriptions and cross-device access. Subscriptions are paid in **ETB** and validated server-side.
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart)
@@ -15,6 +15,19 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)
 
 </div>
+
+---
+
+## Live deployment
+
+| Surface | URL |
+|---------|-----|
+| Admin panel + REST API | `https://naik.bariisaatv.com` |
+| API health check | `https://naik.bariisaatv.com/api/v1/health` |
+| Uploaded media | `https://naik.bariisaatv.com/uploads/…` |
+| ChechePay webhook | `https://naik.bariisaatv.com/api/v1/payments/webhooks/chechepay` |
+
+Production runs on a single VPS behind Nginx: the React admin is served by an Nginx container (`127.0.0.1:4001`), the API runs in Docker (`127.0.0.1:4000`), PostgreSQL 16 and uploads are Docker volumes. See [Production deployment](#production-deployment).
 
 ---
 
@@ -36,7 +49,7 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 
 ### Cover Image Size Notice
 
-**Action Required (Admin):** Book and content cover images currently uploaded are **too large** (some exceeding 2-5 MB each). This causes slow load times on the hero carousel and shelf cards, high bandwidth usage on mobile networks, and poor user experience on low-end devices.
+**Action Required (Admin):** Book and content cover images currently uploaded are **too large** (some exceeding 2-5 MB each). This causes slow load times on hero cards and shelves, high bandwidth usage on mobile networks, and poor user experience on low-end devices.
 
 **Recommended sizes for cover images:**
 
@@ -52,16 +65,25 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 
 ## Table of Contents
 
+- [Live deployment](#live-deployment)
 - [Architecture Overview](#architecture-overview)
 - [Tech Stack](#tech-stack)
 - [Quick Start](#quick-start)
 - [Mobile App](#mobile-app)
+- [Calm design report](CALM_DESIGN_REPORT.md)
+- [UI/UX guide](APP_UI_UX_GUIDE.md)
+- [Live animated background](LIVE_BACKGROUND.md)
+- [Parent PIN & National ID verification](PARENT_ID_VERIFICATION.md)
 - [Backend API](#backend-api)
+- [Payment Integration](#payment-integration)
 - [Admin Panel](#admin-panel)
+- [Avatar Catalog](#avatar-catalog)
+- [Iconography](#iconography)
 - [Project Structure](#project-structure)
 - [Commands Reference](#commands-reference)
 - [Environment Variables](#environment-variables)
 - [Default Credentials](#default-credentials)
+- [Production deployment](#production-deployment)
 - [License](#license)
 
 ---
@@ -83,7 +105,7 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 |                  |links)|  |  flag)    |                  |
 |                  +------+  +-----------+                  |
 +-------------------------+--------------------------------+
-                          | HTTPS / REST API (no auth required)
+                          | HTTPS / REST API (public browsing + bearer auth)
                           | Public content endpoints
 +---------------------------+-------------------------------+
 |                  NODE.JS / EXPRESS BACKEND                 |
@@ -92,7 +114,7 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 |  | Security |  | Limiter  |  | Validate |  |  Upload  |   |
 |  +----------+  +----------+  +----------+  +----------+   |
 |  +----------------------------------------------------+   |
-|  |     23 Route Modules (44 groups) + OAuth PKCE      |   |
+|  |     43 backend modules + OAuth PKCE      |   |
 |  |  auth|users|books|categories|authors|reviews|...   |   |
 |  +------------------------+---------------------------+   |
 |                           |                                 |
@@ -110,7 +132,7 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 |  | + TS     |  |  UI Kit  |  |  State   |  | Query   |   |
 |  +----------+  +----------+  +----------+  +----------+   |
 |  +----------------------------------------------------+   |
-|  |   22 Pages: Dashboard|Books|Users|SignupFields|Reports|...      |   |
+|  |   28 pages: Dashboard|Books|Users|Payments|Parent/Content|...      |   |
 |  +----------------------------------------------------+   |
 +------------------------------------------------------------+
                             |
@@ -134,27 +156,28 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-|| **Mobile App** | Flutter 3.24, Dart 3.11 | Cross-platform mobile UI |
+| **Mobile App** | Flutter 3.x, Dart 3.11+ | Cross-platform mobile UI (Android + iOS) |
 | **State Management** | BLoC / Cubit | Predictable state management |
 | **Routing** | GoRouter 14.x | Declarative routing |
 | **HTTP Client** | Dio 5.x | REST API communication |
 | **DI** | get_it 8.x | Service locator pattern |
 | **Audio** | media_kit + media_kit_libs_windows_audio | Cross-platform audio playback |
-| **Storage** | flutter_secure_storage | Encrypted dev-mode flag |
+| **Storage** | flutter_secure_storage | Tokens, cached user, background toggle |
 | **Deep Links** | app_links 6.x | URL handling |
-| **Auth UI** | No auth screens | Auth-free — direct to content |
-|| **Backend Runtime** | Node.js 22.x + Express 4.x | REST API server |
-|| **Language** | TypeScript 5.6 | Type-safe backend code |
+| **Auth UI** | Email / phone OTP, username + password, session restore | Guest browsing by default; signing in unlocks sync, subscriptions and parent features |
+| **Backend Runtime** | Node.js 22.x + Express 4.x | REST API server |
+| **Language** | TypeScript 5.6 | Type-safe backend code |
 | **ORM** | Prisma 5.x | Database access & migrations |
-|| **Database** | PostgreSQL 18 | Relational data storage |
+| **Database** | PostgreSQL 16 | Relational data storage (Docker volume in production) |
 | **Validation** | Zod 3.x | Request validation schemas |
-| **Auth** | JWT (access + refresh) | Stateless auth for admin panel only |
+| **Auth** | JWT (access + refresh) | Mobile accounts and admin panel |
 | **OAuth** | Authorization Code + PKCE (retained) | OAuth 2.0 endpoints for future SSO / integrations |
 | **File Storage** | S3-compatible (MinIO) | Audio, PDF, image storage |
 | **Admin Panel** | React 18 + TypeScript + Vite 5 | Admin dashboard |
 | **Admin UI** | MUI 6 (Material UI) | Component library |
 | **Admin State** | Zustand 5 + TanStack Query 5 | Client + server state |
-| **Payments** | Stripe, Chapa, Telebirr | Subscription payments |
+| **Payments** | ChechePay (production, hosted ETB); Chapa / Telebirr / Stripe / manual adapters retained | Server-validated amounts, signed webhooks, idempotent activation |
+| **Checkout UI** | `webview_flutter` | In-app hosted checkout (no system browser required) |
 | **SMS** | Africa's Talking | OTP & notifications |
 | **Email** | Nodemailer (SMTP) | Verification & reset emails |
 | **Push Notifications** | Firebase Cloud Messaging | Mobile push notifications |
@@ -165,8 +188,8 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 
 ### Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.x)
-- [Node.js](https://nodejs.org/) (20.x)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.x, Dart 3.11+)
+- [Node.js](https://nodejs.org/) (22.x)
 - [PostgreSQL](https://www.postgresql.org/) (16)
 - [Android Studio](https://developer.android.com/studio) (with emulator)
 - [Git](https://git-scm.com/)
@@ -177,7 +200,8 @@ A full-stack children's audio book and e-book platform with a **Flutter** mobile
 cd backend
 npm install
 cp .env.example .env
-# Edit .env with your database URL, JWT secrets, API keys
+# Edit .env: DATABASE_URL, JWT secrets, APP_URL, S3/R2, and payment keys
+npx prisma generate
 npx prisma migrate deploy   # NOT migrate dev (known Prisma index drift; see docs/SETUP_GUIDE.md)
 npx prisma db seed
 npm run dev
@@ -210,7 +234,9 @@ Admin panel runs at `http://localhost:5173`.
 
 ### Overview
 
-The **Bariisaa Tv** mobile app is a cross-platform Flutter application (Android + iOS) for children's audio books and e-books. It is designed for young kids with a playful, colorful, high-contrast UI, parental controls, and **no authentication required** — users jump straight into content.
+The **Bariisaa Tv** mobile app is a cross-platform Flutter application (Android + iOS) for children's audio books and e-books. It is designed for young kids with a calm, high-contrast UI (neutral surfaces, ink type, one brand-yellow accent per screen), parental controls, and **guest browsing by default**. Signing in unlocks sync, favourites, subscriptions and parent features.
+
+The visual system, motion layer and accessibility rules are documented in [`CALM_DESIGN_REPORT.md`](CALM_DESIGN_REPORT.md). Tokens live in `mobile/lib/core/theme/calm_tokens.dart` and shared primitives in `mobile/lib/shared/widgets/calm_widgets.dart`.
 
 | Property | Value |
 |----------|-------|
@@ -223,8 +249,18 @@ The **Bariisaa Tv** mobile app is a cross-platform Flutter application (Android 
 | HTTP | Dio with token-refresh interceptors |
 | DI | get_it (service locator) |
 | Audio | media_kit (cross-platform) |
-| Secure storage | flutter_secure_storage (dev-mode flag only) |
+| Secure storage | flutter_secure_storage (tokens, cached user, dev-mode + background toggle) |
 | PDF reader | pdfrx (Android/iOS), url_launcher (desktop fallback) |
+
+### Launch video
+
+The first screen on a cold launch plays `assets/videos/intro.mp4` (480x854, 5 s,
+H.264/AAC, ~0.6 MB). It **plays with sound by default (volume 0.7)**, has a
+sound toggle and a **Skip** button, and **remembers the user's mute choice** for
+later launches. It falls back to the existing logo splash if the video cannot
+initialize. The live background and logo animations pause while it plays.
+Reduced-motion skips it, and the app pauses the video when backgrounded. Auth
+routing waits for the video and the session check, then continues.
 
 ### Dependencies (`pubspec.yaml`)
 
@@ -237,11 +273,12 @@ The **Bariisaa Tv** mobile app is a cross-platform Flutter application (Android 
 | Routing | `go_router` | ^14.6.0 | Declarative routing |
 | Audio | `media_kit` | ^1.1.11 | Cross-platform audio playback |
 | Audio | `media_kit_libs_windows_audio` | ^1.0.9 | Windows audio native libs |
-| Storage | `flutter_secure_storage` | ^9.2.4 | Encrypted dev-mode flag |
+| Storage | `flutter_secure_storage` | ^9.2.4 | Encrypted tokens, cached user, background toggle |
 | Storage | `path_provider` | ^2.1.5 | Local file paths (downloads) |
 | Push | `firebase_core` | ^3.12.1 | Firebase (FCM push) |
 | Device | `device_info_plus` | ^11.4.0 | Device info |
 | Images | `cached_network_image` | ^3.4.1 | Cached image loading |
+| Icons | `flutter_svg` | ^2.5.0 | Renders the Bariisaa mono/kids SVG icon sets |
 | UI | `shimmer` | ^3.0.0 | Loading placeholders |
 | Media | `image_picker` / `image_cropper` | ^1.1.2 / ^8.1.0 | Avatar pick/crop |
 | Media | `video_player` | ^2.9.2 | Video playback (media player) |
@@ -274,7 +311,7 @@ mobile/lib/
 │   ├── navigation/app_router.dart  # GoRouter routes
 │   ├── network/api_client.dart     # Dio + interceptors
 │   ├── security/security_service.dart # Root/jailbreak detection
-│   ├── storage/secure_storage.dart # flutter_secure_storage wrapper (dev-mode flag)
+│   ├── storage/secure_storage.dart # tokens, cached user, dev-mode flag
 │   └── theme/app_theme.dart        # 3 themes + design tokens
 ├── features/                       # Feature modules
 │   └── <feature>/
@@ -310,12 +347,24 @@ All repositories and Cubits are registered as lazy singletons in get_it. `create
 
 #### 3. Navigation (`core/navigation/app_router.dart`)
 
-GoRouter routes — no auth redirect needed since the app has no authentication:
+GoRouter routes. A redirect guard protects account, messaging, payment and parent routes; public browsing stays open.
+
+**Home header:** `/discovery` uses a thin transparent 10 px AppBar that only
+reserves the status-bar inset. It has no logo, title, search, notifications,
+menu, or avatar; the live sky background and content run edge-to-edge. Other
+screens keep `BariisaaAppBar`.
+
+**Bottom navigation:** five tabs - Home, Library, **Leaderboard** (centre,
+gold trophy), Downloads, Profile - with the custom 3D illustrations and
+per-tab tap animations described in [Iconography](#iconography).
 
 | Route | Path | Notes |
 |-------|------|-------|
-| Splash | `/` | Animated logo, auto-redirect to discovery |
-| Discovery | `/discovery`, `/books` | Main browse |
+| Splash | `/` | Launch video (sound on, remembered mute, Skip) with logo fallback; auto-redirect to discovery |
+| Login | `/login` | Account sign-in |
+| Signup | `/signup` | 5-step onboarding |
+| Discovery / Home | `/discovery` | Main browse; minimal transparent header (no logo/search/notifications/actions) |
+| Library | `/books` | All-content hub + mixed feed |
 | Book Detail | `/book/:id` | Book page |
 | Search | `/search` | `?q=` query |
 | Category | `/category/:id` | Browse by category |
@@ -325,21 +374,31 @@ GoRouter routes — no auth redirect needed since the app has no authentication:
 | Audio Player | `/audio-player` | Full-screen player (book via `extra`) |
 | E-book Reader | `/ebook-reader` | PDF reader (book via `extra`) |
 | Storytelling | `/storytelling` | Stories |
+| Story Detail | `/storytelling/:id` | Story detail |
 | Music | `/music` | Music tracks list |
 | Music Player | `/music-player` | Dedicated music player (track via `extra`) |
+| Video Player | `/video/:id` | Story/video player |
 | My Doctor | `/my-doctor` | Health tips + doctors |
 | My Captain | `/my-captain` | Achievements + leaderboard |
 | Habits | `/habits` | Habit tracking |
 | Favorites | `/favorites` | Saved books |
 | History | `/history` | `?tab=reading\|listening` |
 | Profile | `/profile` | User profile |
-| Edit Profile | `/edit-profile` | Name + language |
+| Leaderboard | `/leaderboard` | Public top-explorers podium + full ranking |
+| Edit Profile | `/edit-profile` | Avatar, plan, email/phone OTP, password |
 | Devices | `/devices` | Registered devices |
+| Avatar Studio | `/avatar-studio` | Admin/editor avatar catalog: detail, edit, create, hide/show, delete |
 | Notifications | `/notifications` | Notifications |
 | Plans | `/plans` | Subscription plans |
-| Payment Success | `/payment-success` | Celebration screen |
-| Payment Failure | `/payment-failure` | Error + retry |
+| Paywall | `/paywall` | Locked content |
+| Payment | `/payment` | Methods + coupons |
+| Checkout | `/checkout` | Hosted ChechePay WebView |
+| Payment Pending / Success / Failure | `/payment-pending`, `/payment-success`, `/payment-failure` | Payment states |
 | Payment History | `/payment-history` | Payment list |
+| Parent Zone | `/parent-zone` | Gated account/plan/safety |
+| Parent PIN | `/parent-pin` | PIN create/change/recovery |
+| Verify Identity | `/verify-identity` | Email / SMS / Fayda |
+| National ID consent/browser | `/national-id/consent`, `/national-id/browser` | Fayda handoff |
 | Downloads | `/downloads` | Download manager |
 | Menu | `/menu-all` | Central menu hub |
 | Conversations | `/conversations` | Messaging list |
@@ -369,6 +428,8 @@ Dio instance with two interceptors:
 | `dev_mode` | Dev-mode flag |
 | `pkce_code_verifier` | PKCE code verifier (during login) |
 | `pkce_state` | PKCE state (during login, CSRF) |
+| `cached_user` | Last successful profile JSON (offline session restore) |
+| `live_background_enabled` | Parent Zone background toggle |
 
 #### 6. Security (`core/security/security_service.dart`)
 
@@ -378,7 +439,7 @@ Dio instance with two interceptors:
 
 | Constant | Value |
 |----------|-------|
-| API base (prod) | `https://api.bariisaa.com/api/v1` |
+| API base (prod) | `https://naik.bariisaatv.com/api/v1` |
 | API base (dev android) | `http://10.0.2.2:3000/api/v1` |
 | API base (dev desktop) | `http://localhost:3000/api/v1` |
 | Web-auth base (legacy, unused) | `https://auth.bariisaa.com` / `http://10.0.2.2:5173` / `http://localhost:5173` |
@@ -395,28 +456,66 @@ Dio instance with two interceptors:
 
 ---
 
-### Authentication — Mobile App (Auth-Free by Default)
+### Authentication - Mobile App
 
-The mobile app is **auth-free by default** — users open the app and are taken directly to the Discovery screen without any login or signup flow. No authentication is required to browse books, music, stories, or any public content.
+Guest browsing is the default: opening the app goes straight to Home and public content
+(books, music, stories, search, doctor/captain/habits) needs no account.
 
-**Auth feature code is retained** in `lib/features/auth/` for potential future use (guest signup, account upgrade flow, Telegram bot integration). The auth screens, cubit, and repository are present but not wired into the main navigation flow.
+Signing in unlocks profile sync, favourites, history, downloads across devices,
+subscriptions and the parent/PIN area.
 
-**What the backend provides:**
-- Public content endpoints (books, music, storytelling, recommendations) return data without requiring a JWT token
-- Admin panel uses JWT auth (`naik` / `naik123`) for management functions
-- OAuth 2.0 PKCE endpoints are retained for future SSO / third-party integrations
+**Signup**
+- Guest profile (name + profile data) or email / phone / username.
+- 5-step onboarding: name, age, gender, avatar, account.
+- Email and phone OTP verification via the existing auth endpoints.
+- Optional password; OTP-only login is supported.
 
-**What remains in the mobile app:**
-- `flutter_secure_storage` — stores a `dev_mode` flag for development
-- `SecureStorageService` — simplified to dev-mode check only
-- Backend auth endpoints — still active for admin panel login and future mobile auth
-- Auth feature code — present but not activated in the navigation flow
+**Login and session**
+- Username / email / phone + password, plus OTP login.
+- Access token (15 min) + rotating refresh token (30 days) stored in
+  `flutter_secure_storage`; Dio refreshes on 401.
+- Session restore calls `/users/profile`; on timeout it falls back to the cached user.
+- Protected routes (edit profile, devices, messaging, payments, book/story detail,
+  players, reviews) redirect to `/login` when the session is missing.
+
+**Parent features**
+- Parent Zone and PIN setup live behind the existing math gate.
+- PIN create/change/recovery requires email, SMS or National ID (Fayda) verification.
+  See [`PARENT_ID_VERIFICATION.md`](PARENT_ID_VERIFICATION.md).
+
+**Backend auth**
+- Public content endpoints return data without a JWT.
+- JWT access/refresh with rotation and token-family reuse detection.
+- OAuth 2.0 PKCE endpoints are retained for SSO / third-party integrations.
+
+### Parent PIN & National ID verification
+
+Parent PIN setup, change and recovery are gated by an identity check with three methods: **email code**, **SMS code**, or **National ID (Fayda / eSignet)**. All three issue the same 10-minute, single-use `verificationToken` consumed by `/parent-pin/set` and `/parent-pin/reset`.
+
+The National ID flow uses Authorization Code + PKCE in an in-app browser; the backend exchanges the code and validates the ID token (signature, issuer, audience, nonce, expiry). Only a peppered HMAC of the `sub` claim is stored — never the ID number or personal data.
+
+See [`PARENT_ID_VERIFICATION.md`](PARENT_ID_VERIFICATION.md) for the flow, endpoints, environment variables, security rules and tests.
 
 ---
 
 ### Screen Themes
 
-- **Screen themes** (`ScreenTheme`, admin *Screen Appearance*): per-screen background image + avatar managed by the admin and served to the mobile app (`ScreenThemeCubit`). Mobile renders network image → bundled fallback → pastel gradient (never blank).
+- **Screen themes** (`ScreenTheme`, admin *Screen Appearance*): per-screen background image + avatar managed by the admin and served to the mobile app (`ScreenThemeCubit`). Mobile renders network image → bundled fallback → calm surface — never blank. The shared animated sky is documented in [`LIVE_BACKGROUND.md`](LIVE_BACKGROUND.md).
+
+---
+
+### Live animated background
+
+One native Flutter `CustomPainter` + one ticker behind every screen (no WebView, no
+image assets): soft sky gradient, sun, clouds, three green hills, edge characters and
+tap reactions (sparkles, cloud nudge, every-3rd-tap character, every-8th-tap rainbow,
+long-press pop). Variants: standard, calm (parent/payment), immersive (players).
+
+- Parent Zone toggle: **Animated background** (default on).
+- Reduced motion, battery saver, app lifecycle and offstage routes are respected.
+- Integration is at `MaterialApp.router` level, so screen layouts are unchanged.
+
+See [`LIVE_BACKGROUND.md`](LIVE_BACKGROUND.md) for tokens, performance notes and previews.
 
 ---
 
@@ -426,24 +525,30 @@ Each feature follows `data/` (repository), `domain/` (state), `presentation/` (c
 
 | # | Feature | Screens | Description |
 |---|---------|---------|-------------|
-| 1 | `splash` | SplashScreen | Animated logo, direct to discovery |
-| 2 | `discovery` | DiscoveryScreen, BookDetailScreen, SearchResultsScreen, CategoryBrowseScreen | Browsing, search, categories, book detail, **Netflix-style hero carousel** (280px full-bleed image, gradient overlay, Play CTA, auto-scroll), shelf sections (Books, Audio, Music, Stories, Explore) with 60%-width horizontal cards |
-| 3 | `audio_player` | AudioPlayerScreen, MiniPlayerWidget | Full-screen player + persistent mini player |
-| 4 | `ebook_reader` | EbookReaderScreen | PDF reader with themes, font size, bookmarks |
-| 5 | `favorites` | FavoritesScreen | Saved books, toggle favorite |
-| 6 | `history` | HistoryScreen | Reading + listening history (tabbed) |
-| 7 | `profile` | ProfileScreen, EditProfileScreen, DevicesScreen | Profile, edit, device management |
-| 8 | `notifications` | NotificationsScreen | Notifications with unread indicator |
-| 9 | `subscription` | PlansScreen, PaymentSuccessScreen, PaymentFailureScreen, PaymentHistoryScreen | Plans, payments, coupons, history |
-| 10 | `offline` | DownloadManagerScreen | Downloads with progress, pause/resume |
-| 11 | `reviews` | ReviewsScreen, WriteReviewScreen | Reviews list + write review |
-| 12 | `author_profile` | AuthorProfileScreen | Author page + books |
-| 13 | `storytelling` | StorytellingScreen | Kids' stories |
-| 14 | `music` | MusicScreen, MusicPlayerScreen | Music tracks + **dedicated player** with play/pause, next/prev, seek, speed, sleep timer, PDF viewer |
-| 15 | `my_doctor` | MyDoctorScreen | Health tips + doctor profiles |
-| 16 | `my_captain` | MyCaptainScreen | Achievements + leaderboard |
-| 17 | `habits` | HabitsScreen | Habit tracking |
-| 18 | `messaging` | ConversationsListScreen, ChatRoomScreen | Conversations + chat |
+| 1 | `splash` | SplashScreen | 5s portrait launch video (sound on at 0.7, remembered mute, Skip/mute toggle) then kid-friendly sky/hills logo fallback and discovery |
+| 2 | `discovery` | DiscoveryScreen, BookDetailScreen, SearchResultsScreen, CategoryBrowseScreen | Calm Home with a **minimal transparent header** (no logo/search/notifications), static hero, category pills, shelves, Explore; search, category browse, book detail, reviews |
+| 3 | `books` | BooksScreen | Library all-content hub + mixed feed (books, music, stories, doctor, captain, habits), type chips, paginated book catalogue |
+| 4 | `auth` | LoginScreen, SignupScreen | Guest/email/phone/username onboarding, OTP, password, session restore |
+| 5 | `parent` | ParentZoneScreen, ParentPinScreen, ParentIdentityScreen, NationalIdConsent/Browser | Gated parent area, PIN create/change/recovery, email/SMS/Fayda verification |
+| 6 | `screen_theme` | - | Admin-managed per-screen image/avatar wrapper |
+| 7 | `audio_player` | AudioPlayerScreen, MiniPlayerWidget | Full-screen player + persistent mini player |
+| 8 | `ebook_reader` | EbookReaderScreen | PDF reader with themes, font size, bookmarks |
+| 9 | `favorites` | FavoritesScreen | Saved books, toggle favorite |
+| 10 | `history` | HistoryScreen | Reading + listening history (tabbed) |
+| 11 | `profile` | ProfileScreen, EditProfileScreen, DevicesScreen | Profile, edit, device management; admin/editor accounts also get the in-app **Avatar Studio** (`/avatar-studio`) to view details and edit/create/hide/delete catalog avatars |
+| 12 | `notifications` | NotificationsScreen | Notifications with unread indicator |
+| 13 | `subscription` | PlansScreen, PaywallScreen, PaymentScreen, CheckoutWebviewScreen, Pending/Success/Failure, PaymentHistoryScreen | Plans, ChechePay checkout, coupons, payment states and history |
+| 14 | `offline` | DownloadManagerScreen | Downloads with progress, pause/resume |
+| 15 | `reviews` | ReviewsScreen, WriteReviewScreen | Reviews list + write review |
+| 16 | `author_profile` | AuthorProfileScreen | Author page + books |
+| 17 | `storytelling` | StorytellingScreen, StoryDetailScreen | Kids' stories and story detail |
+| 18 | `music` | MusicScreen, MusicPlayerScreen | Music tracks + dedicated player (seek, speed, sleep timer, PDF) |
+| 19 | `media` | VideoPlayerScreen | Story/video playback, safety and parent-tip cards |
+| 20 | `my_doctor` | MyDoctorScreen | Health tips + doctor profiles |
+| 21 | `my_captain` | MyCaptainScreen | Achievements + leaderboard |
+| 22 | `habits` | HabitsScreen | Habit tracking |
+| 23 | `messaging` | ConversationsListScreen, ChatRoomScreen | Conversations + chat |
+| 24 | `leaderboard` | LeaderboardScreen | Public top-explorers podium, avatar/rank/score list, pull-to-refresh |
 
 ### Audio Player Features
 
@@ -527,7 +632,7 @@ Each feature follows `data/` (repository), `domain/` (state), `presentation/` (c
 
 | Model | Key fields |
 |-------|-----------|
-| `UserModel` | id, email, phone, name, avatarUrl, emailVerified, phoneVerified, status, preferredLanguage |
+| `UserModel` | id, username, email, phone, name, avatarUrl, emailVerified, phoneVerified, status, preferredLanguage, accountStatus, profileData, **roles** (`canManageAvatars` for super_admin/admin/editor) |
 | `BookModel` | id, title, description, coverUrl, thumbnailUrl, language, isFeatured, isPremium, isFree, status, avgRating, ratingCount, viewCount, authors, categories, tags, audioFile, pdfFile |
 | `AuthorModel` | id, name, bio, photoUrl |
 | `CategoryModel` | id, name, description, slug |
@@ -555,24 +660,28 @@ Three themes:
 
 | Theme | Background | Primary | Text | Use case |
 |-------|-----------|---------|------|----------|
-| **Light (Kids)** | Primary Purple `#402083` | Gold `#FFD75A` | Cream `#F5F3E8` | Daytime |
-| **Dark (Kids' Night)** | Deep Purple `#3D2081` | Gold `#FFD75A` | Cream `#F5F3E8` | Nighttime |
-| **Parent Zone** | Gray `#F5F5F5` | Blue-Gray `#607D8B` | Dark `#444444` | Parental controls |
+| **Light (Kids)** | Sunny Yellow `#FFC53D` | Sky Blue `#2196F3` | Dark Navy `#1F2A4A` | Daytime |
+| **Dark (Kids' Night)** | Deep Navy `#0F1A2E` | Sunny Yellow `#FFC53D` | Cream `#F5F3E8` | Nighttime |
+| **Parent Zone** | Warm White `#FFF8E1` | Slate `#607D8B` | Dark `#444444` | Parental controls |
 
-**Brand palette (Bariisaa — purple + gold):**
+**Brand palette (Bariisaa — yellow + blue):**
 
 | Color | Hex | Role |
 |-------|-----|------|
-| Primary Purple | `#402083` | Main background |
-| Deep Purple | `#3D2081` | Dark background |
-| Card Purple | `#69539E` | Lesson cards |
-| Light Purple | `#6F5AA3` | Card highlights |
-| Accent Purple | `#4A2694` | Navigation / bottom area |
-| Gold | `#FFD75A` | Active text & highlights |
-| Cream | `#F5F3E8` | Main text |
-| Soft White | `#EDEBED` | Secondary text / icons |
+| Sunny Yellow | `#FFC53D` | Main background / CTAs |
+| Sky Blue | `#2196F3` | Active states / icons / links |
+| Sky Blue Light | `#81D4FA` | Decorative |
+| Playful Red | `#FF6B6B` | Error / warm accent |
+| Mint Green | `#4FD1A5` | Success / growth |
+| Soft Purple | `#B79CEC` | Secondary sections |
+| Soft Amber | `#FFB74D` | Gentle warning |
+| Dark Navy | `#1F2A4A` | Primary text |
+| Deep Navy | `#0F1A2E` | Hero / dark-mode background |
+| Charcoal | `#3E4A5E` | Secondary text |
+| Silver | `#90A4AE` | Muted text / badges |
+| Off White | `#FFFDF5` | Card surfaces on yellow |
 
-Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success), pink `#F06292` (heart).
+Design tokens live in `mobile/lib/core/theme/kids_design_tokens.dart` (single source of truth); `app_theme.dart` maps them onto light/dark/parent `ThemeData`.
 
 **Design tokens:**
 
@@ -595,7 +704,7 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 
 | Cubit | Purpose |
 |-------|---------|
-| `DiscoveryCubit` | Book browsing, search, categories, book detail, **featured hero carousel** (mixed music + books + stories with Netflix-style UI) |
+| `DiscoveryCubit` | Home browsing, search, categories, book detail, calm hero, shelves and Explore grid |
 | `AudioPlayerCubit` | Audio playback, speed, sleep timer, bookmarks |
 | `EbookReaderCubit` | PDF reading, themes, font size, bookmarks |
 | `FavoritesCubit` | Favorites management |
@@ -611,6 +720,7 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 | `MusicPlayerCubit` | Dedicated music player (play/pause, seek, speed, sleep timer) |
 | `MyDoctorCubit` | Health tips |
 | `MyCaptainCubit` | Achievements, leaderboard |
+| `LeaderboardCubit` | Public top-explorers podium and ranking |
 | `HabitsCubit` | Habit tracking |
 | `MessagingCubit` | Conversations / chat |
 
@@ -620,9 +730,9 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 
 ### Backend Architecture
 
-- **Runtime:** Node.js 20.x + tsx/ts-node
-- **Framework:** Express 4.x with modular routing (22 route modules, 42 route groups)
-- **Database:** PostgreSQL 16 via Prisma ORM (50+ models, 3 migrations)
+- **Runtime:** Node.js 22.x + ts-node
+- **Framework:** Express 4.x with modular routing (43 backend modules)
+- **Database:** PostgreSQL 16 via Prisma ORM (50+ models, 17 migrations)
 - **Validation:** Zod schemas on all inputs
 - **Auth:** JWT access tokens (15m) + refresh tokens (30d) with rotation
 - **Middleware:** Helmet, CORS, compression, rate limiting, audit logging
@@ -667,7 +777,7 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 
 | Model | Key Fields |
 |-------|-----------|
-| **User** | id, email, phone, passwordHash, name, avatarUrl, authProvider, status, fcmToken, preferredLanguage |
+| **User** | id, email, phone, passwordHash, name, avatarUrl, authProvider, status, fcmToken, preferredLanguage; roles via `UserRole` |
 | **Role** | id, name, description |
 | **Permission** | id, name, resource, action |
 | **UserRole** | userId + roleId (many-to-many) |
@@ -729,7 +839,7 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 | **Setting** | id, key, value, group, type |
 | **AuditLog** | id, userId, action, resource, resourceId, ipAddress |
 
-### API Endpoints (All 22 Route Modules)
+### API Endpoints (current modules)
 
 #### Auth (`/api/v1/auth`)
 
@@ -797,6 +907,22 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 | DELETE | `/:id/audio/:audioId` | Admin | Delete audio file |
 | POST | `/:id/pdf` | Admin | Upload PDF |
 | DELETE | `/:id/pdf/:pdfId` | Admin | Delete PDF |
+
+#### Parent PIN & National ID (`/api/v1/parent-pin`, `/api/v1/auth/national-id`)
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/parent-pin/status` | Bearer | PIN set, linked National ID, available methods |
+| POST | `/parent-pin/verification/email/start` | Bearer | Email OTP (verified email required) |
+| POST | `/parent-pin/verification/phone/start` | Bearer | SMS OTP (verified phone required) |
+| POST | `/parent-pin/verification/code/verify` | Bearer | Code -> 10-minute single-use verificationToken |
+| GET | `/auth/national-id/start` | Bearer | Fayda authorization URL + state + nonce (PKCE) |
+| POST | `/auth/national-id/callback` | Bearer | Exchange code, validate ID token, link hashed subject |
+| POST | `/parent-pin/set` | Bearer | Set PIN with verificationToken |
+| POST | `/parent-pin/reset` | Bearer | Reset/change PIN with verificationToken |
+| POST | `/parent-pin/verify` | Bearer | Verify a parent PIN |
+
+See [`PARENT_ID_VERIFICATION.md`](PARENT_ID_VERIFICATION.md) for the security model.
 
 #### Categories (`/api/v1/categories`)
 
@@ -969,14 +1095,52 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 | **Recommendations** | `/api/v1/recommendations` | Personalized + fallback (public, no auth required) |
 | **Audit Logs** | `/api/v1/audit-logs` | Filterable paginated list |
 | **Settings** | `/api/v1/settings` | Get all, bulk update, update single |
+| **Avatars** | `/api/v1/avatars` | Public active list, admin list, create/update/delete, bulk image upload — see [Avatar Catalog](#avatar-catalog) |
 
 ### Payment Integration
 
-| Gateway | Webhook Endpoint | Currency |
-|---------|-----------------|----------|
-| **Stripe** | `/api/v1/payments/webhooks/stripe` | USD, EUR, GBP |
-| **Chapa** | `/api/v1/payments/webhooks/chapa` | ETB |
-| **Telebirr** | `/api/v1/payments/webhooks/telebirr` | ETB |
+The mobile checkout offers **ChechePay** as the production flow, with **Manual** and hosted **Mobile money** sections retained. Chapa/Telebirr/Stripe adapters remain available at the API level.
+
+| Gateway | Type | Create / verify | Webhook | Currency |
+|---------|------|-----------------|---------|----------|
+| **ChechePay** | Hosted checkout | `POST /transactions/initialize`, `GET /transactions/merchant-verify/:tx_ref` | `POST /api/v1/payments/webhooks/chechepay` | ETB |
+| **Chapa** | Hosted checkout | Chapa initialize / verify | `POST /api/v1/payments/webhooks/chapa` | ETB |
+| **Telebirr** | Hosted payment | Telebirr precreate / callback | `POST /api/v1/payments/webhooks/telebirr` | ETB |
+| **Stripe** | Hosted card checkout | Stripe Checkout Session | `POST /api/v1/payments/webhooks/stripe` | USD/EUR/GBP |
+| **Manual** | Bank transfer / mobile money | Reference submitted by the user | — (admin approval) | ETB |
+
+#### Payment lifecycle
+
+```
+PENDING ──verified success──▶ COMPLETED  → subscription ACTIVE
+   │
+   ├── payment.failed / canceled / verify FAILED ──▶ FAILED → subscription CANCELLED
+   └── checkout window elapsed ─────────────────────▶ EXPIRED → subscription CANCELLED
+```
+
+Rules enforced on the server:
+
+- Prices are read from `subscription_plans` — never trusted from the client.
+- **ChechePay:** ETB-only plans, decimal-string amounts, unique `tx_ref`, hosted `checkout_url`.
+- A payment is activated only after the **signed webhook** *and* a server-to-server status check (`merchant-verify`) return `SUCCEEDED`.
+- Amount and currency must match the values stored at initialization (fee-inclusive total or quoted amount).
+- Webhooks are verified with `X-Cheche-Signature` = HMAC-SHA256 of the **raw body** using `CHECHEPAY_WEBHOOK_SECRET`.
+- Duplicate/replayed webhooks are stored in `payment_webhook_events` with a unique `eventKey`; duplicates return `200` without re-processing.
+- The browser return page (`GET /api/v1/payments/chechepay/return`) never changes state.
+
+#### ChechePay configuration
+
+```dotenv
+CHECHEPAY_API_KEY=sk_test_…          # SECRET key from Dashboard → Developers
+CHECHEPAY_WEBHOOK_SECRET=whsec_…     # signing secret shown when the webhook is created
+CHECHEPAY_BASE_URL=https://merchant.chechepay.com/finance/api/v1
+CHECHEPAY_CURRENCY=ETB
+CHECHEPAY_TIMEOUT_MS=20000
+```
+
+Dashboard → **Developers → API Keys** issues a **public** key (`pk_test_…`, checkout only) and a **secret** key (`sk_test_…`, API calls). The backend must use the secret key. Dashboard → **Webhooks** must point at the webhook URL above.
+
+Detailed integration notes: [`docs/chechepay-integration.md`](docs/chechepay-integration.md).
 
 ---
 
@@ -996,17 +1160,19 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 
 **Role gating:** `PrivateRoute` checks the logged-in user's `roles[]` (returned by the API) and renders an "Unauthorized" screen for disallowed routes; `Layout` hides nav items the current role cannot access (`hasRole()`); root paths are mounted at both `/` and `/admin` (SPA fallback via `admin/public/_redirects`).
 
-### Pages (16 Routes)
+### Pages (28 routes)
 
 | Page | Route | Description |
 |------|-------|-------------|
-| **Login** | `/login` | Admin authentication |
+| **Login** | `/login`, `/admin/login` | Admin authentication |
+| **Dashboard V2** | `/dashboard-v2` | Operations overview |
 | **Dashboard** | `/` | 4 stat cards, revenue line chart, signups bar chart, recent payments |
 | **Books** | `/books` | DataTable with tabs (All/Draft/Published/Archived), CRUD |
 | **Book Form** | `/books/new`, `/books/:id/edit` | Full book editor with file uploads (cover, audio, PDF) |
 | **Book Detail** | `/books/:id` | Cover, metadata, audio/PDF files |
 | **Categories** | `/categories` | CRUD with image upload |
 | **Authors** | `/authors` | CRUD with photo upload |
+| **Avatars** | `/avatars` | Signup/profile avatar catalog: image/folder upload, manual emoji/image URL, **detail dialog**, edit emoji/image/sort order/visibility, hide/show, delete. Same catalog is editable in the mobile app under **Manage Avatars** for `super_admin`, `admin`, `editor` |
 | **Users** | `/users` | Status tabs (server-side filter), search, role chips, bulk status actions, **Assign Roles dialog** |
 | **Admins** | `/admins` | Admin user management: create, **assign roles** (super_admin/admin/editor/moderator), status |
 | **Media** | `/media` | Media manager (uploaded files browser) |
@@ -1020,6 +1186,12 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 | **My Captain** | `/my-captain` | Achievements + leaderboard |
 | **Notifications** | `/notifications` | Compose + send push notifications |
 | **Reports** | `/reports` | Revenue, users, subscriptions, engagement charts |
+| **Habits** | `/habits` | Habit content CRUD |
+| **Settings** | `/settings` | App settings |
+| **CMS** | `/cms` | CMS pages |
+| **Invoices** | `/invoices` | Invoice list |
+| **Backups** | `/backups` | Database/upload backups |
+| **Audit Logs** | `/audit-logs` | Security and admin audit trail |
 
 ### Shared Components
 
@@ -1035,6 +1207,524 @@ Semantic accents: playful red `#E8342E` (error), fresh green `#4CAF50` (success)
 | `EmptyState` | No-data placeholder |
 | `FadeIn` | CSS fade-in-up animation wrapper |
 | `SlideInCard` | Slide-in animation for list items (used in Signup Fields) |
+
+---
+
+## Avatar Catalog
+
+The avatar catalog is the single source of truth for the profile pictures shown
+during **signup step 4** and **Edit Profile**. An entry is either an emoji label,
+an uploaded image, or an emoji with an image fallback.
+
+```
+Admin web  (/avatars)                    Mobile  (Profile → Manage Avatars)
+       │                                             │
+       └──────── POST / PUT / DELETE /avatars ────────┘
+                              │
+                              ▼
+                       Prisma `Avatar`
+                              │
+              GET /api/v1/avatars  (active only, sorted)
+                              │
+                              ▼
+             Signup step 4 + Edit Profile avatar picker
+```
+
+### Database model
+
+`backend/prisma/schema.prisma` → `model Avatar` (`avatars` table):
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `String` | cuid |
+| `emoji` | `String` | required, 1–20 chars; used as the label/fallback |
+| `imageUrl` | `String?` | absolute `http(s)` URL or a relative path such as `avatars/foo.webp` |
+| `sortOrder` | `Int` | ascending order in the picker; ties use `createdAt` |
+| `isActive` | `Boolean` | hidden avatars are excluded from the public list |
+| `createdAt` / `updatedAt` | `DateTime` | timestamps |
+
+Rules:
+
+- An emoji must be unique **when the avatar has no image**; image avatars may
+  share a label. Duplicates return `409`.
+- A blank/`null` `imageUrl` means emoji-only.
+- Deleting or hiding an avatar only changes the catalog and picker; users who
+  already selected it keep their current picture.
+- The public list never exposes hidden entries.
+
+### Backend API
+
+Module: `backend/src/modules/avatars/`
+
+| Method | Path | Permission | Behaviour |
+|---|---|---|---|
+| `GET` | `/api/v1/avatars` | Public | Active avatars only, ordered by `sortOrder`, `createdAt` |
+| `GET` | `/api/v1/avatars/admin` | `media:read` | Every avatar, including hidden ones (admin/mobile editor) |
+| `POST` | `/api/v1/avatars` | `media:create` | Create from `emoji`, optional `imageUrl`, `sortOrder`, `isActive` |
+| `PUT` | `/api/v1/avatars/:id` | `media:update` | Partial update; `imageUrl: null` clears the image |
+| `DELETE` | `/api/v1/avatars/:id` | `media:delete` | Remove an entry |
+| `POST` | `/api/v1/avatars/upload` | `media:create` | Multipart `files` (up to 100) |
+
+Validation (`avatar.validation.ts`):
+
+- `emoji` — trimmed, required on create, max 20 characters.
+- `imageUrl` — `http(s)` URL, `/relative` path, or `folder/file.ext`; max 2048.
+- `sortOrder` — integer.
+- `isActive` — boolean.
+
+Example payloads (admin/editor bearer token required).
+
+Create — `POST /api/v1/avatars`:
+
+```json
+{ "emoji": "🦁", "imageUrl": null, "sortOrder": 3, "isActive": true }
+```
+
+Edit — `PUT /api/v1/avatars/:id` (partial; `imageUrl: null` clears the image):
+
+```json
+{ "emoji": "Lion", "imageUrl": "avatars/lion.webp", "sortOrder": 5 }
+```
+
+Hide — the same `PUT` accepts just the visibility flag:
+
+```json
+{ "isActive": false }
+```
+
+Bulk upload:
+
+- JPG, PNG, WebP or GIF, **max 5 MB per file**, up to 100 files.
+- Each image is auto-rotated, cropped to **256 × 256**, converted to **WebP
+  (quality 85)** and stored under `avatars/`.
+- The label is derived from the filename; `sortOrder` is appended after the
+  current maximum.
+
+Responses use the standard envelope `{ success, data, message }`. Missing or
+invalid input returns `400`, permission failures `403`, duplicates `409`.
+
+### Admin web
+
+Page: `admin/src/pages/avatars/AvatarsPage.tsx` → `/avatars`
+(visible to `super_admin`, `admin`, `editor`). Production:
+`https://naik.bariisaatv.com/#/avatars`.
+
+- Upload one or more images, or a whole folder.
+- Add a manual avatar with emoji + optional image URL.
+- Grid of avatars with image/emoji, active/hidden chip, sort order and actions.
+- **Click a card** → **Avatar details**: large preview, ID, emoji/label, resolved
+  image URL, sort order, status, created/updated timestamps.
+- **Edit** (pencil or the dialog button): emoji/label, image URL, sort order and
+  active/hidden; saved with `PUT /avatars/:id`.
+- Hide/show and delete with confirmation.
+- Sort order is the list editor: lower numbers appear first in the app picker.
+
+### Mobile app
+
+Module: `mobile/lib/features/avatar_admin/`
+
+- Route `/avatar-studio`; entry **Profile → Manage Avatars**.
+- Only shown for `super_admin`, `admin` and `editor` roles. The route is
+  protected and non-admin accounts see a calm “Admin access required” state.
+- Roles come from the login response and are preserved across session restore
+  and profile refresh (`UserModel.roles`, `canManageAvatars`).
+- List with **All / Active / Hidden** filters and pull-to-refresh.
+- Tap an avatar → detail sheet with the same metadata as the web editor.
+- Edit emoji/label, image URL, sort order and active/hidden.
+- Add a new emoji/image-URL avatar; delete with confirmation.
+- Mobile does **not** upload image files; bulk image/folder upload stays in the
+  admin web page. Any avatar edited or hidden in either place is reflected in
+  the other on the next fetch.
+
+Public picker usage:
+
+- `SignupScreen` step 4 fetches `GET /avatars` and falls back to bundled emojis
+  when the catalog is empty/offline.
+- `EditProfileScreen` offers the same catalog plus a camera upload for a
+  personal photo.
+- Existing selections are stored on the user (`avatarUrl`), not by foreign key,
+  so catalog edits never break a saved profile.
+
+### Permissions
+
+| Action | Permission | Seeded roles |
+|---|---|---|
+| View all avatars | `media:read` | `super_admin`, `admin`, `editor` |
+| Create / upload | `media:create` | `super_admin`, `admin`, `editor` |
+| Edit / reorder / hide | `media:update` | `super_admin`, `admin`, `editor` |
+| Delete | `media:delete` | `super_admin`, `admin`, `editor` |
+| View active catalog | public | everyone (including guests) |
+
+### Code map
+
+| Layer | Files |
+|---|---|
+| Backend | `backend/src/modules/avatars/{avatar.routes,avatar.controller,avatar.service,avatar.validation}.ts`, `backend/prisma/schema.prisma` |
+| Admin web | `admin/src/pages/avatars/AvatarsPage.tsx` |
+| Mobile editor | `mobile/lib/features/avatar_admin/{domain,data,presentation}/` |
+| Mobile picker | `mobile/lib/features/auth/presentation/signup_screen.dart`, `mobile/lib/features/profile/presentation/edit_profile_screen.dart` |
+| Mobile roles/nav | `mobile/lib/shared/models/models.dart`, `mobile/lib/features/profile/presentation/profile_screen.dart`, `mobile/lib/core/navigation/app_router.dart` |
+
+---
+
+## Iconography
+
+The mobile app ships its **own SVG icon system** in two styles. Names match the
+original Material names (`access_time_rounded`, `favorite_rounded`, …) so a
+screen can switch with one prefix change:
+
+| | **Mono** | **Kids** |
+|---|---|---|
+| Look | Tintable chunky line/solid icon | Colourful circular sticker badge |
+| Colours | `currentColor` / `IconTheme` | Fixed brand palette (yellow, blue, mint, red, purple, amber) |
+| File | `mobile/assets/icons/bariisaa/*.svg` | `mobile/assets/icons/kids/*.svg` |
+| Dart | `AppIcon(AppIcons.x)` | `KidIcon(KidIcons.x)` |
+| Use on | Parent Zone, auth, subscription/payment, Avatar Studio, utility screens | Bottom nav, Home/discovery, Library, books, storytelling, music, players, favorites |
+
+![Mono icon set](docs/assets/icons-mono.png)
+
+![Kids sticker icon set](docs/assets/icons-kids.png)
+
+The SVGs are generated from Flutter's Material glyph outlines, then given the
+Bariisaa style: 24×24 viewBox, rounded shapes, `< 3 KB` each, no external fonts
+or images. Solid/outline pairs keep their own names (`favorite_border_rounded`
+vs `favorite_rounded`, `visibility_off_rounded`, etc.).
+
+### 3D navigation icons
+
+The bottom bar uses five custom **3D sticker illustrations** instead of flat
+glyphs: Home (house), Library (open book), **Leaderboard (gold trophy)** in the
+centre, Downloads (download box) and Profile (child face). They are drawn natively with a `CustomPainter` so each part can
+move independently.
+
+![3D navigation icons](docs/assets/nav-3d-icons.png)
+
+| Icon | Tap animation |
+|---|---|
+| Home | Roof bounce, door opens, windows pop, bushes wiggle, smoke puffs |
+| Library | Page flip, star spins |
+| Downloads | Yellow arrow drops into the box, box squashes, sparkles |
+| Leaderboard | Trophy lifts, star spins, confetti pops |
+| Profile | Head tilts, eyes blink twice, mouth pops |
+
+- File: `mobile/lib/shared/icons/nav_3d_icons.dart`
+- Selected icon grows from 42 ? 58 px with a gold label; unselected icons are
+  muted.
+- A coloured particle burst plays around the tapped icon.
+- The tapped animation is carried across route changes via `nav3dTapNotice`, so
+  the new screen's nav still plays it.
+- Reduced motion disables the per-part animation and the burst.
+- The centre tab opens the public **Leaderboard** screen (`/leaderboard`).
+- The Profile tab now shows the 3D face instead of the user's uploaded avatar.
+
+### Leaderboard screen
+
+The centre tab opens `/leaderboard`, a public screen backed by
+`GET /api/v1/my-captain/leaderboard` (optional auth). It shows:
+
+- a gold trophy header,
+- a top-3 podium (gold / silver / bronze rank badges),
+- the remaining ranks with avatar, name and score,
+- pull-to-refresh, a friendly empty state and an error/retry state.
+
+Entries are managed by admins in **My Captain** (`playerName`, `score`, `rank`,
+optional `avatarUrl`). No mobile auth is required to view the board.
+
+### Dart API
+
+```dart
+import 'package:naik_mobile/shared/icons/app_icons.dart';
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
+import 'package:naik_mobile/shared/icons/animated_icon_button.dart';
+
+AppIcon(AppIcons.search_rounded, size: 24, color: CalmTokens.ink)
+KidIcon(KidIcons.home_rounded, size: 28)
+TapAnimatedIcon(
+  icon: isFavorite ? AppIcons.favorite_rounded : AppIcons.favorite_border_rounded,
+  asset: AppIcons.assets[AppIcons.favorite_rounded.codePoint],
+  selected: isFavorite,
+  selectedIcon: AppIcons.favorite_rounded,
+  selectedAsset: AppIcons.assets[AppIcons.favorite_rounded.codePoint],
+  onTap: toggleFavorite,
+)
+```
+
+- `AppIcon` reads `IconTheme.size/color` and tints the SVG with `srcIn`.
+- `KidIcon` keeps the badge colours and ignores tint.
+- `AppIcons.assets` / `KidIcons.assets` map a codepoint to `IconAsset(asset, name)`.
+- `TapAnimatedIcon` is the animation primitive; `AppIcon`/`KidIcon` use it
+  automatically.
+
+### Tap animations
+
+Every icon plays a short preset when pressed (or when its parent button is
+pressed — `TapAnimatedIcon` listens without stealing the gesture). The callback
+runs **immediately**; animation never delays navigation or playback.
+
+| Family | Preset examples |
+|---|---|
+| Default | `squish` (1 → 0.85 → 1.12 → 1 elastic settle) |
+| Hearts / stars / gifts | `hearts`, `starTwinkle`, `giftHop` particle bursts |
+| Bookmark | `bookmarkDrop` |
+| Bell / phone | `bellRing`, `phoneRing` |
+| Lock / delete | `lockShake`, `wiggle` |
+| Shield / verified / badge | `shine` sweep |
+| Checks / downloads | `drawCheck` stroke draw-on |
+| Play / pause / skip | `playPulse`, `pauseSquash`, directional nudges |
+| Refresh / history / replay | `rotateCw`, `rotateCcw` |
+| Arrows / chevrons | directional 5 px nudges |
+| Add / close | 90° rotate + pop |
+| Settings / tune / grid | `settingsSpin`, `tuneSlide`, `gridPop` |
+| Eye / visibility | `eyeBlink` |
+| Book / folder / home | `bounce` / cover squash |
+| Camera | `flash` (single soft flash) |
+
+`lib/shared/icons/icon_presets.dart` maps each icon name to a preset; override
+anywhere with `preset: IconAnimationPreset.bellRing`. Reduced-motion replaces
+the preset with a 100 ms scale/fade and disables haptics. Minimum tap target is
+48×48 dp for standalone animated icons.
+
+### Adding a new icon
+
+1. Add the SVG to both folders (already registered in `pubspec.yaml`):
+   - `mobile/assets/icons/bariisaa/my_icon.svg`
+   - `mobile/assets/icons/kids/my_icon.svg` (badge version, or use the generator)
+2. Add one entry to each class in
+   `lib/shared/icons/app_icons.dart` and `kid_icons.dart`:
+   ```dart
+   static const IconData my_icon =
+       IconData(0xf0000, fontFamily: 'MaterialIcons');
+   ```
+   and add the asset to `assets`:
+   ```dart
+  0xf0000: const IconAsset('assets/icons/bariisaa/my_icon.svg', 'my_icon'),
+   ```
+3. Use `AppIcon(AppIcons.my_icon)` or `KidIcon(KidIcons.my_icon)`.
+
+To regenerate the whole set from the Material font instead, add the name to
+`tools/icon_names.txt` (the stable source after migration) and run:
+
+```bash
+python tools/generate_bariisaa_icons.py   # needs fontTools + Flutter SDK
+python tools/gen_dart_icons.py
+node tools/render_icon_previews.js        # uses backend/node_modules/sharp
+```
+
+### Migration tool
+
+```bash
+python tools/migrate_icons.py              # dry run
+python tools/migrate_icons.py --write      # apply
+python tools/migrate_icons.py --write --style kids   # force kids style
+```
+
+It preserves CRLF/LF, adds the import, converts `Icon(Icons.x)` to
+`AppIcon(AppIcons.x)` or `KidIcon(KidIcons.x)`, and lists remaining `IconData`
+or variable-icon spots for manual review. The repo is already migrated; the
+tool stays for future screens.
+
+### Gallery and contrast
+
+- Dev-only gallery: `/icon-gallery` (renders only when dev mode is enabled).
+  It shows every icon in both styles on yellow, white and navy, with a reduced
+  motion toggle.
+- Contrast: white on the original mint `#4FD1A5` was only 1.91:1, so the badge
+  mint was darkened to **`#2FA67D` (3.06:1 with white)**. Purple uses
+  **`#8A6BD0` (4.12:1)**. Blue `#2196F3` reaches 3.12:1. Yellow and amber badges
+  use navy glyphs (8.9:1 / 8.2:1).
+
+### Name mapping (original Material names)
+
+The 139 source names are kept identical to Material for migration. This sheet
+shows the original Material glyphs used to generate the SVGs:
+
+![Original Material name mapping](docs/assets/material-icons-used.png)
+
+> Runtime uses the SVG set above. The table below is the name/usage map for
+> future migrations. `AnimatedIcons.play_pause` is still used by the video
+> player for the play/pause morph.
+
+### Brand and fallback assets
+
+| Asset | Used for |
+|---|---|
+| `assets/images/logo.png` | Non-Home app bars, splash and the `B` fallback when the logo cannot decode |
+| `assets/images/mascot_avatar.png` | `ClayAvatar` fallback for profile avatars without a photo |
+| `assets/images/theme_avatar_fallback.png` | Per-screen theme avatar fallback |
+| `assets/images/theme_bg_fallback.png` | Per-screen theme background fallback |
+| `assets/images/app_bg.jpg` | Legacy decorative background asset |
+| Admin-managed avatar images | Signup step 4 / Edit Profile catalog (emoji or 256×256 WebP) |
+
+### Admin web icon set
+
+The React admin uses **Lucide React** (`lucide-react`) for its sidebar, tables
+and dialogs. 111 unique icons are imported:
+
+```text
+Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowUpRight, BarChart3, Bell,
+Blocks, BookMarked, BookOpen, Bookmark, Calendar, Check, CheckCircle,
+CheckCircle2, CheckSquare, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
+Clapperboard, Clock, Cloud, Cpu, CreditCard, Database, Delete, Download,
+Droplets, Edit, Edit3, ExternalLink, Eye, EyeOff, File, FileAudio, FileDown,
+FileImage, FileText, FileVideo, Folder, FolderOpen, FolderPlus, Globe, Grid3X3,
+GripVertical, HardDrive, Headphones, Heart, Image, ImageIcon, ImagePlus, Inbox,
+Key, LayoutDashboard, LayoutGrid, Library, Lightbulb, List, ListOrdered, Loader2,
+Lock, LockOpen, LogOut, Mail, MapPin, Maximize2, Medal, Megaphone, Monitor, Music,
+PenTool, Pencil, Phone, Play, Plus, RefreshCw, Repeat, RotateCcw, Save, ScrollText,
+Search, Send, Server, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal,
+Smartphone, Smile, Sparkles, Square, Star, Stethoscope, Tag, Timer, Trash2,
+TrendingDown, TrendingUp, Trophy, Upload, User, UserCog, UserRound, Users, Video,
+Wifi, WifiOff, X, XCircle, Zap
+```
+
+### Full mobile inventory
+
+<details>
+<summary><strong>139 Material icons, with usage count and source files</strong></summary>
+
+| Icon | Uses | Where used |
+|---|---:|---|
+| `Icons.access_time_rounded` | 2 | features/storytelling/presentation/story_detail_screen.dart, features/subscription/presentation/plans_screen.dart |
+| `Icons.account_balance_wallet_rounded` | 3 | features/subscription/presentation/payment_screen.dart |
+| `Icons.add_rounded` | 3 | features/avatar_admin/presentation/avatar_admin_screen.dart, features/parent/presentation/parent_pin_screen.dart |
+| `Icons.alternate_email_rounded` | 2 | features/auth/presentation/signup_screen.dart, features/profile/presentation/edit_profile_screen.dart |
+| `Icons.arrow_back` | 1 | features/ebook_reader/presentation/ebook_reader_screen.dart |
+| `Icons.arrow_back_ios_new` | 1 | features/auth/presentation/signup_screen.dart |
+| `Icons.arrow_back_rounded` | 12 | features/author_profile/presentation/author_profile_screen.dart, features/discovery/presentation/book_detail_screen.dart +10 |
+| `Icons.arrow_downward_rounded` | 1 | shared/animations/animated_widgets.dart |
+| `Icons.arrow_forward_ios` | 1 | shared/widgets/shared_widgets.dart |
+| `Icons.arrow_forward_ios_rounded` | 3 | features/books/presentation/books_screen.dart, features/parent/presentation/parent_identity_screen.dart |
+| `Icons.arrow_forward_rounded` | 3 | features/parent/presentation/parent_identity_screen.dart, features/parent/presentation/parent_pin_screen.dart +1 |
+| `Icons.auto_awesome_rounded` | 2 | features/books/presentation/books_screen.dart, features/parent/presentation/parent_zone_screen.dart |
+| `Icons.auto_stories` | 5 | features/audio_player/presentation/audio_player_screen.dart, features/discovery/presentation/book_detail_screen.dart +1 |
+| `Icons.auto_stories_rounded` | 6 | features/books/presentation/books_screen.dart, features/books/presentation/books_widgets.dart +4 |
+| `Icons.badge_rounded` | 3 | features/parent/presentation/national_id_consent_screen.dart, features/parent/presentation/parent_identity_screen.dart +1 |
+| `Icons.bedtime_rounded` | 4 | features/audio_player/presentation/audio_player_screen.dart, features/music/presentation/music_player_screen.dart |
+| `Icons.book` | 1 | features/history/presentation/history_screen.dart |
+| `Icons.bookmark_add_rounded` | 1 | features/ebook_reader/presentation/ebook_reader_screen.dart |
+| `Icons.bookmark_border_rounded` | 2 | features/audio_player/presentation/audio_player_screen.dart, features/storytelling/presentation/story_detail_screen.dart |
+| `Icons.bookmark_outline_rounded` | 2 | features/media/presentation/video_player_screen.dart, features/storytelling/presentation/story_detail_screen.dart |
+| `Icons.bookmark_rounded` | 3 | features/media/presentation/video_player_screen.dart, features/storytelling/presentation/story_detail_screen.dart |
+| `Icons.camera_alt` | 1 | features/profile/presentation/edit_profile_screen.dart |
+| `Icons.camera_alt_rounded` | 1 | features/profile/presentation/profile_screen.dart |
+| `Icons.chat_bubble_outline` | 1 | features/discovery/presentation/book_detail_screen.dart |
+| `Icons.check` | 2 | features/habits/presentation/habits_screen.dart, features/music/presentation/music_player_screen.dart |
+| `Icons.check_circle_rounded` | 11 | features/discovery/presentation/book_detail_screen.dart, features/subscription/presentation/payment_screen.dart +4 |
+| `Icons.check_rounded` | 6 | features/auth/presentation/signup_screen.dart, features/books/presentation/books_widgets.dart +4 |
+| `Icons.chevron_right` | 1 | features/history/presentation/history_screen.dart |
+| `Icons.chevron_right_rounded` | 9 | features/audio_player/presentation/audio_player_screen.dart, features/ebook_reader/presentation/ebook_reader_screen.dart +5 |
+| `Icons.circle` | 1 | features/parent/presentation/parent_zone_screen.dart |
+| `Icons.close` | 1 | features/ebook_reader/presentation/ebook_reader_screen.dart |
+| `Icons.close_rounded` | 6 | features/avatar_admin/presentation/avatar_admin_screen.dart, features/parent/presentation/national_id_browser_screen.dart +4 |
+| `Icons.cloud_off_rounded` | 1 | features/avatar_admin/presentation/avatar_admin_screen.dart |
+| `Icons.delete` | 1 | features/history/presentation/history_screen.dart |
+| `Icons.delete_outline` | 1 | features/ebook_reader/presentation/ebook_reader_screen.dart |
+| `Icons.delete_outline_rounded` | 1 | features/avatar_admin/presentation/avatar_admin_screen.dart |
+| `Icons.delete_sweep` | 1 | features/history/presentation/history_screen.dart |
+| `Icons.devices_rounded` | 1 | features/profile/presentation/profile_screen.dart |
+| `Icons.diamond_rounded` | 1 | features/subscription/presentation/plans_screen.dart |
+| `Icons.done_all` | 2 | features/messaging/presentation/chat_room_screen.dart, features/notifications/presentation/notifications_screen.dart |
+| `Icons.download_done_rounded` | 7 | features/media/presentation/video_player_screen.dart, features/media/presentation/youtube_style_player.dart +3 |
+| `Icons.download_outlined` | 1 | features/offline/presentation/download_manager_screen.dart |
+| `Icons.download_rounded` | 10 | features/discovery/presentation/book_detail_screen.dart, features/media/presentation/video_player_screen.dart +6 |
+| `Icons.edit_rounded` | 2 | features/avatar_admin/presentation/avatar_admin_screen.dart, features/profile/presentation/profile_screen.dart |
+| `Icons.email_rounded` | 2 | features/profile/presentation/edit_profile_screen.dart, features/profile/presentation/profile_screen.dart |
+| `Icons.error_outline` | 1 | features/music/presentation/music_player_screen.dart |
+| `Icons.error_outline_rounded` | 9 | features/avatar_admin/presentation/avatar_admin_screen.dart, features/media/presentation/video_player_screen.dart +6 |
+| `Icons.expand_more_rounded` | 1 | features/discovery/presentation/book_detail_screen.dart |
+| `Icons.explore_rounded` | 2 | features/favorites/presentation/favorites_screen.dart, features/offline/presentation/download_manager_screen.dart |
+| `Icons.face_outlined` | 1 | features/auth/presentation/signup_screen.dart |
+| `Icons.face_retouching_natural` | 1 | features/avatar_admin/presentation/avatar_admin_screen.dart |
+| `Icons.face_retouching_natural_rounded` | 2 | features/profile/presentation/edit_profile_screen.dart, features/profile/presentation/profile_screen.dart |
+| `Icons.favorite_border_rounded` | 4 | features/favorites/presentation/favorites_screen.dart, features/media/presentation/video_player_screen.dart +2 |
+| `Icons.favorite_rounded` | 4 | features/media/presentation/video_player_screen.dart, features/profile/presentation/profile_screen.dart +2 |
+| `Icons.folder_open_rounded` | 1 | features/discovery/presentation/book_detail_screen.dart |
+| `Icons.forward_10_rounded` | 1 | features/media/presentation/youtube_style_player.dart |
+| `Icons.forward_30_rounded` | 2 | features/audio_player/presentation/audio_player_screen.dart, features/music/presentation/music_player_screen.dart |
+| `Icons.fullscreen_exit_rounded` | 2 | features/media/presentation/video_player_screen.dart, features/media/presentation/youtube_style_player.dart |
+| `Icons.fullscreen_rounded` | 2 | features/media/presentation/video_player_screen.dart, features/media/presentation/youtube_style_player.dart |
+| `Icons.graphic_eq_rounded` | 2 | features/audio_player/presentation/audio_player_screen.dart, features/music/presentation/music_player_screen.dart |
+| `Icons.grid_view_rounded` | 1 | shared/widgets/shared_widgets.dart |
+| `Icons.headphones` | 2 | shared/widgets/shared_widgets.dart |
+| `Icons.headphones_rounded` | 6 | features/discovery/presentation/book_detail_screen.dart, features/discovery/presentation/discovery_screen.dart +2 |
+| `Icons.help_outline_rounded` | 1 | features/parent/presentation/parent_pin_screen.dart |
+| `Icons.history` | 1 | features/history/presentation/history_screen.dart |
+| `Icons.history_rounded` | 1 | features/profile/presentation/profile_screen.dart |
+| `Icons.home_rounded` | 1 | shared/widgets/shared_widgets.dart |
+| `Icons.info_outline_rounded` | 2 | features/parent/presentation/parent_pin_screen.dart, features/subscription/presentation/payment_screen.dart |
+| `Icons.keyboard_arrow_down` | 2 | features/audio_player/presentation/audio_player_screen.dart, features/music/presentation/music_player_screen.dart |
+| `Icons.keyboard_arrow_down_rounded` | 1 | features/books/presentation/books_widgets.dart |
+| `Icons.language_rounded` | 2 | features/profile/presentation/edit_profile_screen.dart, features/profile/presentation/profile_screen.dart |
+| `Icons.local_offer_rounded` | 1 | features/subscription/presentation/payment_screen.dart |
+| `Icons.lock_open_rounded` | 1 | features/subscription/presentation/paywall_screen.dart |
+| `Icons.lock_outline_rounded` | 5 | features/auth/presentation/login_screen.dart, features/auth/presentation/signup_screen.dart +3 |
+| `Icons.lock_person_rounded` | 1 | features/parent/presentation/national_id_consent_screen.dart |
+| `Icons.lock_rounded` | 14 | features/avatar_admin/presentation/avatar_admin_screen.dart, features/books/presentation/books_screen.dart +9 |
+| `Icons.login_rounded` | 3 | features/auth/presentation/login_screen.dart, features/parent/presentation/parent_identity_screen.dart +1 |
+| `Icons.logout_rounded` | 2 | features/parent/presentation/parent_zone_screen.dart, features/profile/presentation/profile_screen.dart |
+| `Icons.mail_outline_rounded` | 4 | features/parent/presentation/national_id_browser_screen.dart, features/parent/presentation/national_id_consent_screen.dart +1 |
+| `Icons.medical_services_rounded` | 2 | features/books/presentation/books_screen.dart, features/books/presentation/books_widgets.dart |
+| `Icons.menu_book_rounded` | 14 | features/books/presentation/books_screen.dart, features/books/presentation/books_widgets.dart +4 |
+| `Icons.more_horiz_rounded` | 1 | features/audio_player/presentation/audio_player_screen.dart |
+| `Icons.music_note` | 6 | features/music/presentation/music_player_screen.dart, features/music/presentation/music_screen.dart |
+| `Icons.music_note_rounded` | 4 | features/books/presentation/books_screen.dart, features/books/presentation/books_widgets.dart +2 |
+| `Icons.notifications_rounded` | 2 | features/books/presentation/books_screen.dart, features/discovery/presentation/discovery_screen.dart |
+| `Icons.open_in_new` | 2 | features/music/presentation/music_player_screen.dart |
+| `Icons.open_in_new_rounded` | 1 | features/parent/presentation/national_id_consent_screen.dart |
+| `Icons.password_rounded` | 2 | features/parent/presentation/parent_pin_screen.dart, features/parent/presentation/parent_zone_screen.dart |
+| `Icons.pause_circle_filled_rounded` | 1 | features/media/presentation/video_player_screen.dart |
+| `Icons.pause_rounded` | 3 | shared/animations/animated_widgets.dart, shared/widgets/shared_widgets.dart |
+| `Icons.person_add_rounded` | 1 | features/messaging/presentation/conversations_list_screen.dart |
+| `Icons.person_outline_rounded` | 1 | features/auth/presentation/login_screen.dart |
+| `Icons.person_rounded` | 5 | features/auth/presentation/signup_screen.dart, features/parent/presentation/parent_zone_screen.dart +3 |
+| `Icons.phone_android_rounded` | 2 | features/subscription/presentation/payment_screen.dart |
+| `Icons.phone_rounded` | 2 | features/profile/presentation/edit_profile_screen.dart, features/profile/presentation/profile_screen.dart |
+| `Icons.photo_camera_rounded` | 1 | features/profile/presentation/edit_profile_screen.dart |
+| `Icons.photo_library_rounded` | 1 | features/profile/presentation/edit_profile_screen.dart |
+| `Icons.picture_as_pdf_rounded` | 3 | features/music/presentation/music_player_screen.dart |
+| `Icons.pin_rounded` | 3 | features/parent/presentation/parent_identity_screen.dart, features/parent/presentation/parent_pin_screen.dart |
+| `Icons.play_arrow_rounded` | 13 | features/discovery/presentation/discovery_screen.dart, features/music/presentation/music_screen.dart +5 |
+| `Icons.play_circle_fill_rounded` | 2 | features/media/presentation/video_player_screen.dart, features/storytelling/presentation/story_detail_screen.dart |
+| `Icons.play_circle_outline_rounded` | 1 | features/music/presentation/music_screen.dart |
+| `Icons.receipt_long_rounded` | 5 | features/parent/presentation/parent_zone_screen.dart, features/profile/presentation/profile_screen.dart +1 |
+| `Icons.redeem_rounded` | 1 | features/discovery/presentation/book_detail_screen.dart |
+| `Icons.refresh` | 1 | shared/widgets/shared_widgets.dart |
+| `Icons.refresh_rounded` | 7 | features/avatar_admin/presentation/avatar_admin_screen.dart, features/media/presentation/video_player_screen.dart +5 |
+| `Icons.remove_red_eye_rounded` | 2 | features/discovery/presentation/book_detail_screen.dart, features/storytelling/presentation/story_detail_screen.dart |
+| `Icons.replay_10_rounded` | 3 | features/audio_player/presentation/audio_player_screen.dart, features/media/presentation/youtube_style_player.dart +1 |
+| `Icons.replay_rounded` | 1 | features/media/presentation/youtube_style_player.dart |
+| `Icons.restore_rounded` | 2 | features/profile/presentation/profile_screen.dart |
+| `Icons.schedule_rounded` | 2 | features/music/presentation/music_screen.dart, features/storytelling/presentation/storytelling_screen.dart |
+| `Icons.search` | 1 | features/messaging/presentation/conversations_list_screen.dart |
+| `Icons.search_rounded` | 4 | features/books/presentation/books_screen.dart, features/discovery/presentation/discovery_screen.dart +1 |
+| `Icons.send_rounded` | 1 | features/messaging/presentation/chat_room_screen.dart |
+| `Icons.settings_rounded` | 1 | features/profile/presentation/profile_screen.dart |
+| `Icons.share_rounded` | 2 | features/media/presentation/video_player_screen.dart, features/storytelling/presentation/story_detail_screen.dart |
+| `Icons.shield_outlined` | 1 | features/parent/presentation/national_id_consent_screen.dart |
+| `Icons.shield_rounded` | 6 | features/books/presentation/books_screen.dart, features/books/presentation/books_widgets.dart +4 |
+| `Icons.skip_next_rounded` | 3 | features/audio_player/presentation/audio_player_screen.dart, features/music/presentation/music_player_screen.dart +1 |
+| `Icons.skip_previous_rounded` | 2 | features/audio_player/presentation/audio_player_screen.dart, features/music/presentation/music_player_screen.dart |
+| `Icons.sms_outlined` | 1 | features/parent/presentation/parent_identity_screen.dart |
+| `Icons.speed_rounded` | 3 | features/audio_player/presentation/audio_player_screen.dart, features/media/presentation/youtube_style_player.dart +1 |
+| `Icons.star` | 1 | features/reviews/presentation/write_review_screen.dart |
+| `Icons.star_border` | 1 | features/reviews/presentation/write_review_screen.dart |
+| `Icons.star_border_rounded` | 2 | features/discovery/presentation/book_detail_screen.dart |
+| `Icons.star_outline` | 1 | shared/widgets/shared_widgets.dart |
+| `Icons.star_rounded` | 8 | features/books/presentation/books_screen.dart, features/discovery/presentation/book_detail_screen.dart +3 |
+| `Icons.task_alt_rounded` | 2 | features/books/presentation/books_screen.dart, features/books/presentation/books_widgets.dart |
+| `Icons.text_fields` | 1 | features/ebook_reader/presentation/ebook_reader_screen.dart |
+| `Icons.tune_rounded` | 3 | features/books/presentation/books_widgets.dart, features/ebook_reader/presentation/ebook_reader_screen.dart +1 |
+| `Icons.verified_rounded` | 6 | features/parent/presentation/parent_identity_screen.dart, features/parent/presentation/parent_zone_screen.dart +3 |
+| `Icons.verified_user_rounded` | 2 | features/parent/presentation/national_id_consent_screen.dart, features/parent/presentation/parent_identity_screen.dart |
+| `Icons.video_library_rounded` | 1 | features/storytelling/presentation/storytelling_screen.dart |
+| `Icons.visibility_off_rounded` | 4 | features/auth/presentation/login_screen.dart, features/auth/presentation/signup_screen.dart +1 |
+| `Icons.visibility_rounded` | 3 | features/auth/presentation/login_screen.dart, features/auth/presentation/signup_screen.dart +1 |
+| `Icons.volume_off_rounded` | 1 | features/splash/presentation/splash_screen.dart |
+| `Icons.volume_up_rounded` | 1 | features/splash/presentation/splash_screen.dart |
+| `Icons.wifi_off_rounded` | 4 | features/books/presentation/books_screen.dart, features/parent/presentation/national_id_browser_screen.dart +2 |
+| `Icons.workspace_premium_rounded` | 16 | features/discovery/presentation/book_detail_screen.dart, features/music/presentation/music_screen.dart +8 |
+
+</details>
 
 ---
 
@@ -1112,8 +1802,11 @@ naik/
 │   │   ├── firebase_options.dart
 │   │   └── main.dart
 │   ├── assets/
+│   │   ├── icons/
+│   │   │   ├── bariisaa/      # Mono SVG icons (tintable)
+│   │   │   └── kids/          # Kids sticker-badge SVG icons
 │   │   ├── images/            # Logo, screenshots
-│   │   ├── videos/            # Splash animation (declared in pubspec.yaml)
+│   │   ├── videos/            # Launch video (declared in pubspec.yaml)
 │   │   ├── fonts/             # NotoSansEthiopic, Roboto, NotoColorEmoji, Baloo2, Nunito
 │   │   └── icons/
 │   ├── android/
@@ -1199,40 +1892,47 @@ npm run preview              # Preview production build
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `PORT` | No | Server port (default: 3000) |
+| `NODE_ENV` | No | `development` / `production` / `test` |
+| `PORT` | No | API port (default `3000`) |
+| `API_PREFIX` | No | API prefix (default `/api/v1`) |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `JWT_ACCESS_SECRET` | Yes | Access token signing secret |
-| `JWT_REFRESH_SECRET` | Yes | Refresh token signing secret |
-| `JWT_ACCESS_EXPIRY` | No | Access token expiry (default: 15m) |
-| `JWT_REFRESH_EXPIRY` | No | Refresh token expiry (default: 30d) |
-| `CORS_ORIGIN` | No | Allowed origins (comma-separated) |
-| `STRIPE_SECRET_KEY` | No | Stripe payment gateway key |
+| `JWT_ACCESS_SECRET` | Yes | Access-token signing secret (min 32 chars) |
+| `JWT_REFRESH_SECRET` | Yes | Refresh-token signing secret (min 32 chars) |
+| `JWT_ACCESS_EXPIRES_IN` | No | Access-token lifetime (default `15m`) |
+| `JWT_REFRESH_EXPIRES_IN` | No | Refresh-token lifetime (default `30d`) |
+| `CORS_ORIGIN` | No | Comma-separated allowed origins |
+| `APP_URL` | Yes | Public origin used for callbacks/return URLs (e.g. `https://naik.bariisaatv.com`) |
+| `ENCRYPTION_KEY` | Yes | 32+ char key for encrypted fields |
+| `ENCRYPTION_IV_LENGTH` | No | AES IV length (default `16`) |
+| `STRIPE_SECRET_KEY` | No | Stripe secret key |
 | `STRIPE_WEBHOOK_SECRET` | No | Stripe webhook signing secret |
-| `CHAPA_SECRET_KEY` | No | Chapa payment gateway key |
+| `CHAPA_SECRET_KEY` | No | Chapa secret key |
 | `CHAPA_WEBHOOK_SECRET` | No | Chapa webhook secret |
-| `TELEBIRR_APP_ID` | No | Telebirr app ID |
+| `CHAPA_BASE_URL` | No | Default `https://api.chapa.co/v1` |
 | `TELEBIRR_APP_KEY` | No | Telebirr app key |
-| `AFRICASTALKING_API_KEY` | No | Africa's Talking API key |
-| `AFRICASTALKING_USERNAME` | No | Africa's Talking username |
-| `SMTP_HOST` | No | Email SMTP host |
-| `SMTP_PORT` | No | Email SMTP port |
-| `SMTP_USER` | No | Email SMTP username |
-| `SMTP_PASS` | No | Email SMTP password |
-| `SMTP_FROM` | No | Email sender address |
-| `AWS_S3_BUCKET` | No | S3 bucket name |
-| `AWS_S3_REGION` | No | S3 region |
-| `AWS_ACCESS_KEY_ID` | No | S3 access key |
-| `AWS_SECRET_ACCESS_KEY` | No | S3 secret key |
-| `FIREBASE_PROJECT_ID` | No | Firebase project ID |
-| `FIREBASE_PRIVATE_KEY` | No | Firebase private key |
-| `FIREBASE_CLIENT_EMAIL` | No | Firebase client email |
-| `UPLOAD_DIR` | No | Local upload directory (default: ./uploads) |
-| `MAX_FILE_SIZE` | No | Max upload size in bytes (default: 10485760) |
-| `S3_ENDPOINT` / `S3_REGION` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | No | S3-compatible object storage (MinIO/S3) for files |
-| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` / `R2_ENDPOINT` | No | Cloudflare R2 for large media (direct-to-R2 presigned uploads) |
-| `SEED_ADMIN_PASSWORD` | Prod | Required in production; seed aborts if unset |
-| `TELEGRAM_BOT_TOKEN` | No | Telegram bot integration |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | No | Twilio SMS/OTP |
+| `TELEBIRR_APP_SECRET` | No | Telebirr app secret |
+| `TELEBIRR_MERCHANT_ID` | No | Telebirr merchant ID |
+| `TELEBIRR_BASE_URL` | No | Telebirr API base URL |
+| `CHECHEPAY_API_KEY` | No | ChechePay **secret** key (`sk_test_?` / `sk_live_?`) |
+| `CHECHEPAY_WEBHOOK_SECRET` | No | ChechePay webhook signing secret (`whsec_?`) |
+| `CHECHEPAY_BASE_URL` | No | Default `https://merchant.chechepay.com/finance/api/v1` |
+| `CHECHEPAY_CURRENCY` | No | Default `ETB` |
+| `CHECHEPAY_TIMEOUT_MS` | No | Provider HTTP timeout (default `20000`) |
+| `FAYDA_ISSUER` / `FAYDA_AUTHORIZATION_ENDPOINT` / `FAYDA_TOKEN_ENDPOINT` / `FAYDA_JWKS_URI` | No | Fayda/eSignet OIDC endpoints (National ID) |
+| `FAYDA_CLIENT_ID` / `FAYDA_CLIENT_SECRET` | No | Fayda client credentials (server only) |
+| `FAYDA_PRIVATE_KEY` / `FAYDA_PRIVATE_KEY_ALG` / `FAYDA_KEY_ID` | No | Optional `private_key_jwt` instead of a client secret |
+| `FAYDA_REDIRECT_URI` / `FAYDA_SCOPE` / `FAYDA_TIMEOUT_MS` | No | Defaults `bariisaatv://fayda-callback`, `openid profile`, `15000` |
+| `PARENT_ID_SUBJECT_PEPPER` | Prod | Long random pepper for the hashed Fayda subject |
+| `S3_ENDPOINT` / `S3_REGION` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Yes | S3-compatible object storage |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` / `R2_ENDPOINT` / `R2_PUBLIC_URL` | No | Cloudflare R2 for video (presigned direct uploads) |
+| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | No | Push notifications (FCM) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | No | Email delivery |
+| `AT_API_KEY` / `AT_USERNAME` / `AT_FROM` | No | Africa's Talking SMS |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_PHONE_NUMBER` | No | Twilio SMS/OTP alternative |
+| `GOOGLE_CLIENT_IDS` | No | Comma-separated Google OAuth client IDs |
+| `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX_REQUESTS` / `AUTH_RATE_LIMIT_MAX` | No | Rate limiting |
+| `MAX_LOGIN_ATTEMPTS` / `LOGIN_LOCKOUT_MINUTES` | No | Login lockout policy |
+| `SEED_ADMIN_PASSWORD` | Prod | Required when seeding in production |
 
 ---
 
@@ -1254,6 +1954,70 @@ After running `npx prisma db seed`:
 - Default plans: Monthly ($4.99), Annual ($39.99)
 - Default app settings
 - `bariisaa-mobile` OAuth client (for PKCE authentication)
+
+---
+
+## Production deployment
+
+Production is a single VPS (`76.13.48.245`) running Docker Compose behind Nginx and Let's Encrypt.
+
+| Service | Container | Bind | Notes |
+|---------|-----------|------|-------|
+| API | `bariisaa-api` | `127.0.0.1:4000` | Node 22, runs `prisma migrate deploy` on start |
+| Admin | `bariisaa-admin` | `127.0.0.1:4001` | Static React build served by Nginx |
+| Database | `bariisaa-db` | internal `5432` | PostgreSQL 16, `bariisaa_pgdata` volume |
+| Uploads | — | — | `bariisaa_uploads` volume mounted at `/app/uploads` |
+
+Nginx terminates HTTPS and proxies:
+
+- `/` to `127.0.0.1:4001` (admin SPA)
+- `/api/` to `127.0.0.1:4000` (API)
+- `/uploads/` to `127.0.0.1:4000`
+- HTTP to HTTPS redirect, HSTS, gzip
+
+### Deploy checklist
+
+```bash
+cd /opt/bariisaa-tv
+
+# 1. Backup the database first
+docker exec bariisaa-db pg_dump -U bariisaa -d naik_db | gzip > backups/naik_db_$(date +%s).sql.gz
+
+# 2. Update code / configuration (secrets live in /opt/bariisaa-tv/.env, chmod 600)
+
+# 3. Apply additive migrations + rebuild (migrations run automatically on start)
+docker compose build bariisaa-api
+docker compose up -d bariisaa-api
+
+# 4. Verify
+curl -fsS https://naik.bariisaatv.com/api/v1/health
+docker logs --tail 30 bariisaa-api
+```
+
+Only restart the service that changed. The admin container, the database volume and unrelated projects on the host must not be touched.
+
+### Mobile release build
+
+```bash
+cd mobile
+flutter build apk --release
+# artifact: build/app/outputs/flutter-apk/app-release.apk
+```
+
+The production API base URL is compiled from `AppConstants.prodBaseUrl` (`https://naik.bariisaatv.com/api/v1`). Override it for staging builds:
+
+```bash
+flutter build apk --release --dart-define=API_URL=https://staging.example.com/api/v1
+```
+
+Release signing uses `android/key.properties` when present; otherwise the debug key is used so the APK is still installable for smoke tests.
+
+### Backups
+
+- Database: nightly `pg_dump` stored under `/opt/bariisaa-tv/backups/`.
+- Uploads: back up the `bariisaa_uploads` volume with
+  `docker run --rm -v bariisaa_uploads:/data -v "$PWD":/backup alpine tar czf "/backup/uploads_$(date +%s).tar.gz" /data`.
+- Certificates renew automatically via Certbot (`systemctl status certbot.timer`).
 
 ---
 

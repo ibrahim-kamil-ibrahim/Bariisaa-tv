@@ -6,6 +6,8 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/auth_cubit.dart';
 import '../../features/habits/data/habits_repository.dart';
 import '../../features/habits/presentation/habits_cubit.dart';
+import '../../features/parent/data/parent_pin_repository.dart';
+import '../../features/books/presentation/library_feed_cubit.dart';
 import '../../features/discovery/data/discovery_repository.dart';
 import '../../features/discovery/presentation/discovery_cubit.dart';
 import '../../features/favorites/data/favorites_repository.dart';
@@ -23,6 +25,7 @@ import '../../features/offline/presentation/offline_cubit.dart';
 import '../../features/reviews/data/reviews_repository.dart';
 import '../../features/reviews/presentation/reviews_cubit.dart';
 import '../../features/audio_player/data/audio_player_repository.dart';
+import '../../features/audio_player/data/audio_handler.dart';
 import '../../features/audio_player/presentation/audio_player_cubit.dart';
 import '../../features/author_profile/data/author_profile_repository.dart';
 import '../../features/author_profile/presentation/author_profile_cubit.dart';
@@ -43,6 +46,8 @@ import '../../features/books/presentation/books_cubit.dart';
 import '../../features/screen_theme/screen_theme_repository.dart';
 import '../../features/screen_theme/screen_theme_cubit.dart';
 import '../../features/media/data/media_repository.dart';
+import '../../features/avatar_admin/data/avatar_admin_repository.dart';
+import '../../features/leaderboard/data/leaderboard_repository.dart';
 
 final getIt = GetIt.instance;
 
@@ -82,6 +87,18 @@ Future<void> setupDependencies() async {
       getIt<SecureStorageService>(),
     ),
   );
+  getIt.registerLazySingleton<BariisaaTvAudioHandler>(
+    () => BariisaaTvAudioHandler(),
+  );
+  // Registered as an app-lifetime singleton so music playback can stop the
+  // audiobook (and vice versa) through getIt, and the root mini-player and
+  // the player screen share ONE cubit instance instead of two.
+  getIt.registerLazySingleton<AudioPlayerCubit>(
+    () => AudioPlayerCubit(
+      getIt<AudioPlayerRepository>(),
+      getIt<BariisaaTvAudioHandler>(),
+    ),
+  );
   getIt.registerLazySingleton<AuthorProfileRepository>(
     () => AuthorProfileRepository(),
   );
@@ -97,8 +114,11 @@ Future<void> setupDependencies() async {
   getIt.registerLazySingleton<MusicCubit>(
     () => MusicCubit(getIt<MusicRepository>()),
   );
-  getIt.registerFactory<MusicPlayerCubit>(
-    () => MusicPlayerCubit(getIt<MusicRepository>()),
+  getIt.registerLazySingleton<MusicPlayerCubit>(
+    () => MusicPlayerCubit(
+      getIt<MusicRepository>(),
+      getIt<BariisaaTvAudioHandler>(),
+    ),
   );
   getIt.registerLazySingleton<MyDoctorRepository>(
     () => MyDoctorRepository(getIt<ApiClient>()),
@@ -117,6 +137,18 @@ Future<void> setupDependencies() async {
   );
   getIt.registerLazySingleton<HabitsCubit>(
     () => HabitsCubit(getIt<HabitsRepository>()),
+  );
+  getIt.registerLazySingleton<ParentPinRepository>(
+    () => ParentPinRepository(getIt<ApiClient>()),
+  );
+  getIt.registerFactory<LibraryFeedCubit>(
+    () => LibraryFeedCubit(
+      getIt<MusicRepository>(),
+      getIt<StorytellingRepository>(),
+      getIt<MyDoctorRepository>(),
+      getIt<MyCaptainRepository>(),
+      getIt<HabitsRepository>(),
+    ),
   );
   getIt.registerLazySingleton<EbookReaderRepository>(
     () => EbookReaderRepository(
@@ -143,6 +175,12 @@ Future<void> setupDependencies() async {
   getIt.registerLazySingleton<ScreenThemeCubit>(
     () => ScreenThemeCubit(getIt<ScreenThemeRepository>()),
   );
+  getIt.registerLazySingleton<AvatarAdminRepository>(
+    () => AvatarAdminRepository(getIt<ApiClient>()),
+  );
+  getIt.registerLazySingleton<LeaderboardRepository>(
+    () => LeaderboardRepository(getIt<ApiClient>()),
+  );
 }
 
 List<BlocProvider> createProviders() {
@@ -158,7 +196,10 @@ List<BlocProvider> createProviders() {
       create: (_) => HistoryCubit(getIt<HistoryRepository>()),
     ),
     BlocProvider<ProfileCubit>(
-      create: (_) => ProfileCubit(getIt<ProfileRepository>()),
+      create: (_) => ProfileCubit(
+        getIt<ProfileRepository>(),
+        onUserChanged: (user) => getIt<AuthCubit>().updateCurrentUser(user),
+      ),
     ),
     BlocProvider<NotificationsCubit>(
       create: (_) => NotificationsCubit(getIt<NotificationsRepository>()),
@@ -172,12 +213,11 @@ List<BlocProvider> createProviders() {
     BlocProvider<ReviewsCubit>(
       create: (_) => ReviewsCubit(getIt<ReviewsRepository>()),
     ),
-    BlocProvider<AudioPlayerCubit>(
-      create: (_) => AudioPlayerCubit(getIt<AudioPlayerRepository>()),
-    ),
+    BlocProvider<AudioPlayerCubit>.value(value: getIt<AudioPlayerCubit>()),
     BlocProvider<AuthorProfileCubit>(
       create: (_) => AuthorProfileCubit(getIt<AuthorProfileRepository>()),
     ),
+    BlocProvider<MusicPlayerCubit>.value(value: getIt<MusicPlayerCubit>()),
     BlocProvider<StorytellingCubit>.value(value: getIt<StorytellingCubit>()),
     BlocProvider<MusicCubit>.value(value: getIt<MusicCubit>()),
     BlocProvider<MyDoctorCubit>.value(value: getIt<MyDoctorCubit>()),

@@ -1,10 +1,14 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/animations/animated_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/injection.dart';
 import '../presentation/audio_player_cubit.dart';
@@ -17,8 +21,8 @@ class AudioPlayerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<AudioPlayerCubit>()..loadBook(book),
+    return BlocProvider.value(
+      value: getIt<AudioPlayerCubit>()..loadBook(book),
       child: const _AudioPlayerContent(),
     );
   }
@@ -43,13 +47,15 @@ class _AudioPlayerContent extends StatelessWidget {
             return true;
           },
           builder: (context, state) {
-            if (state is AudioPlayerLoading)
+            if (state is AudioPlayerLoading) {
               return const LoadingMascot(message: 'Getting ready...');
-            if (state is AudioPlayerError)
+            }
+            if (state is AudioPlayerError) {
               return FunErrorState(
                 message: state.message,
                 onRetry: () => Navigator.pop(context),
               );
+            }
             if (state is AudioPlayerLoaded) return _buildPlayer(context, state);
             return const SizedBox.shrink();
           },
@@ -68,7 +74,14 @@ class _AudioPlayerContent extends StatelessWidget {
     final coverSize = (screenWidth * 0.65).clamp(180.0, 280.0);
 
     return Container(
-      decoration: BoxDecoration(gradient: AppTheme.heroGradient()),
+      decoration: const BoxDecoration(
+        // Calm dark stage: the cover and controls are the only bright things.
+        gradient: LinearGradient(
+          colors: [CalmTokens.ink, Color(0xFF1B2C4A)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
       child: SafeArea(
         child: Column(
           children: [
@@ -85,17 +98,18 @@ class _AudioPlayerContent extends StatelessWidget {
                         color: AppTheme.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.keyboard_arrow_down,
+                      child: const AppIcon(AppIcons.keyboard_arrow_down,
                         size: 28,
                         color: AppTheme.white,
                       ),
                     ),
                   ),
                   const Spacer(),
-                  MascotBubble(
-                    emoji: state.sleepTimerMinutes != null ? '😴' : '🎧',
-                    size: 44,
+                  KidIcon(state.sleepTimerMinutes != null
+                        ? AppIcons.bedtime_rounded
+                        : AppIcons.graphic_eq_rounded,
+                    color: Colors.white.withValues(alpha: 0.7),
+                    size: 24,
                   ),
                   const Spacer(),
                   const SizedBox(width: 48),
@@ -131,8 +145,7 @@ class _AudioPlayerContent extends StatelessWidget {
                             Container(color: AppTheme.skyBlueLight),
                         errorWidget: (_, _, _) => Container(
                           color: AppTheme.skyBlueLight,
-                          child: const Icon(
-                            Icons.auto_stories,
+                          child: const AppIcon(AppIcons.auto_stories,
                             size: 80,
                             color: AppTheme.white,
                           ),
@@ -258,48 +271,28 @@ class _AudioPlayerContent extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _controlButton(
-                  Icons.replay_10_rounded,
+                  AppIcons.replay_10_rounded,
                   () => context.read<AudioPlayerCubit>().skipBackward(),
                   46,
                 ),
                 const SizedBox(width: 14),
                 _controlButton(
-                  Icons.skip_previous_rounded,
+                  AppIcons.skip_previous_rounded,
                   () => context.read<AudioPlayerCubit>().seekToChapter(
                     state.currentChapterIndex - 1,
                   ),
                   52,
                 ),
                 const SizedBox(width: 18),
-                GestureDetector(
+                AnimatedPlayButton(
+                  isPlaying: state.isPlaying,
+                  size: 88,
                   onTap: () =>
                       context.read<AudioPlayerCubit>().togglePlayPause(),
-                  child: Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      color: AppTheme.sunnyYellow,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.sunnyYellow.withValues(alpha: 0.4),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      state.isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      size: 50,
-                      color: AppTheme.deepNavy,
-                    ),
-                  ),
                 ),
                 const SizedBox(width: 18),
                 _controlButton(
-                  Icons.skip_next_rounded,
+                  AppIcons.skip_next_rounded,
                   () => context.read<AudioPlayerCubit>().seekToChapter(
                     state.currentChapterIndex + 1,
                   ),
@@ -307,7 +300,7 @@ class _AudioPlayerContent extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 _controlButton(
-                  Icons.forward_30_rounded,
+                  AppIcons.forward_30_rounded,
                   () => context.read<AudioPlayerCubit>().skipForward(),
                   46,
                 ),
@@ -319,13 +312,13 @@ class _AudioPlayerContent extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _secondaryButton(
-                  Icons.speed_rounded,
+                  AppIcons.speed_rounded,
                   '${state.playbackSpeed}x',
                   () => _showSpeedSelector(context),
                 ),
                 const SizedBox(width: 16),
                 _secondaryButton(
-                  Icons.bedtime_rounded,
+                  AppIcons.bedtime_rounded,
                   state.sleepTimerMinutes != null
                       ? '${state.sleepTimerMinutes}m'
                       : 'Sleep',
@@ -333,13 +326,13 @@ class _AudioPlayerContent extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 _secondaryButton(
-                  Icons.bookmark_border_rounded,
+                  AppIcons.bookmark_border_rounded,
                   'Bookmark',
                   () => _bookmark(context),
                 ),
                 const SizedBox(width: 16),
                 _secondaryButton(
-                  Icons.more_horiz_rounded,
+                  AppIcons.more_horiz_rounded,
                   'More',
                   () => _showMoreSheet(context, state),
                 ),
@@ -362,7 +355,7 @@ class _AudioPlayerContent extends StatelessWidget {
           color: AppTheme.white.withValues(alpha: 0.2),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: size * 0.5, color: AppTheme.white),
+        child: KidIcon(icon, size: size * 0.5, color: AppTheme.white),
       ),
     );
   }
@@ -380,7 +373,7 @@ class _AudioPlayerContent extends StatelessWidget {
               color: AppTheme.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(icon, size: 24, color: AppTheme.white),
+            child: KidIcon(icon, size: 24, color: AppTheme.white),
           ),
           const SizedBox(height: 4),
           Text(
@@ -455,9 +448,9 @@ class _AudioPlayerContent extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AppTheme.creamBg,
+          color: CalmTokens.surfaceMuted,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.softPurple, width: 1.5),
+          border: Border.all(color: CalmTokens.line, width: 1),
         ),
         child: Row(
           children: [
@@ -482,7 +475,7 @@ class _AudioPlayerContent extends StatelessWidget {
                   color: AppTheme.charcoal,
                 ),
               ),
-            const Icon(Icons.chevron_right_rounded, color: AppTheme.charcoal),
+            const AppIcon(AppIcons.chevron_right_rounded, color: AppTheme.charcoal),
           ],
         ),
       ),
@@ -550,7 +543,7 @@ class _AudioPlayerContent extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppTheme.sunnyYellow
-                            : AppTheme.creamBg,
+                            : CalmTokens.surfaceMuted,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected
@@ -727,7 +720,7 @@ class _AudioPlayerContent extends StatelessWidget {
                   decoration: isCurrent
                       ? AppTheme.gridCardDecoration(AppTheme.sunnyYellow)
                       : BoxDecoration(
-                          color: AppTheme.creamBg,
+                          color: CalmTokens.surfaceMuted,
                           borderRadius: BorderRadius.circular(16),
                         ),
                   child: Row(
@@ -768,8 +761,9 @@ class _AudioPlayerContent extends StatelessWidget {
     final hours = d.inHours;
     final minutes = d.inMinutes.remainder(60);
     final seconds = d.inSeconds.remainder(60);
-    if (hours > 0)
+    if (hours > 0) {
       return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 }

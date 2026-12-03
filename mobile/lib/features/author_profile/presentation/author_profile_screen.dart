@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -11,6 +12,7 @@ import '../../../shared/widgets/shared_widgets.dart';
 import '../data/author_profile_repository.dart';
 import '../presentation/author_profile_cubit.dart';
 import '../domain/author_profile_state.dart';
+import '../../offline/presentation/offline_cubit.dart';
 
 class AuthorProfileScreen extends StatelessWidget {
   final String authorId;
@@ -24,7 +26,7 @@ class AuthorProfileScreen extends StatelessWidget {
           AuthorProfileCubit(getIt<AuthorProfileRepository>())
             ..loadAuthor(authorId),
       child: Scaffold(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Colors.transparent,
         body: BlocBuilder<AuthorProfileCubit, AuthorProfileState>(
           builder: (context, state) {
             if (state is AuthorProfileLoading) {
@@ -63,7 +65,7 @@ class AuthorProfileScreen extends StatelessWidget {
           expandedHeight: 300,
           pinned: true,
           stretch: true,
-          backgroundColor: AppTheme.darkNavy,
+          backgroundColor: Colors.transparent,
           flexibleSpace: FlexibleSpaceBar(
             background: Stack(
               fit: StackFit.expand,
@@ -148,8 +150,7 @@ class AuthorProfileScreen extends StatelessWidget {
                   color: AppTheme.darkNavy.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
+                child: const AppIcon(AppIcons.arrow_back_rounded,
                   size: 24,
                   color: AppTheme.white,
                 ),
@@ -234,12 +235,15 @@ class AuthorProfileScreen extends StatelessWidget {
                 final resolvedCover = book.coverUrl != null
                     ? AppConstants.resolveUrl(book.coverUrl!)
                     : null;
+                final isDownloaded =
+                    context.watch<OfflineCubit>().isBookDownloaded(book.id);
                 return KidsBookCard(
                   title: book.title,
                   coverUrl: resolvedCover,
                   authorName: null,
                   rating: book.avgRating,
                   isAudio: book.audioFile != null,
+                  isDownloaded: isDownloaded,
                   onTap: () => context.push(
                     AppRoutes.bookDetail.replaceFirst(':id', book.id),
                   ),

@@ -19,8 +19,8 @@ class ReviewsScreen extends StatelessWidget {
     return BlocProvider.value(
       value: context.read<ReviewsCubit>()..loadReviews(bookId),
       child: Scaffold(
-        backgroundColor: AppTheme.creamBg,
-        appBar: BariisaaAppBar(
+        backgroundColor: Colors.transparent,
+        appBar: BariisaaAppBar(calm: true,
           title: 'Reviews',
         ),
         body: BlocBuilder<ReviewsCubit, ReviewsState>(

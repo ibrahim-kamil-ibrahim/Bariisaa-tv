@@ -173,14 +173,14 @@ export default function CategoriesPage() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (formData: FormData) => api.post('/categories', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+    mutationFn: (formData: FormData) => api.post('/categories', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['categories'] }); addNotification('Category created', 'success'); handleClose(); },
     onError: (err: any) => setFormError(err.response?.data?.message || 'Error'),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, formData }: { id: string; formData: FormData }) =>
-      api.put(`/categories/${id}`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+      api.put(`/categories/${id}`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['categories'] }); addNotification('Category updated', 'success'); handleClose(); },
     onError: (err: any) => setFormError(err.response?.data?.message || 'Error'),
   });
@@ -246,7 +246,7 @@ export default function CategoriesPage() {
     }
     const formData = new FormData();
     formData.append('name', formName);
-    if (formRoute) formData.append('route', formRoute);
+    formData.append('route', formRoute);
     if (formImageFile) formData.append('image', formImageFile);
 
     if (editItem) {

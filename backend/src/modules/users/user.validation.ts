@@ -5,6 +5,11 @@ export const updateProfileSchema = z.object({
   preferredLanguage: z.string().optional(),
 });
 
+export const selectAvatarSchema = z.object({
+  // Either a catalog image URL/path or an emoji from the signup avatar grid.
+  avatar: z.string().min(1).max(500),
+});
+
 export const adminUpdateUserSchema = z.object({
   name: z.string().min(2).max(100).optional(),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'BLOCKED', 'DELETED']).optional(),

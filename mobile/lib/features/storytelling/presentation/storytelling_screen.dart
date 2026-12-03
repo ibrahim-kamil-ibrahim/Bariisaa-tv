@@ -1,3 +1,4 @@
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,6 +8,10 @@ import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/animations/kids_motion.dart';
+import '../../../shared/animations/animated_widgets.dart';
+import '../../../core/theme/calm_tokens.dart';
+import '../../../shared/widgets/calm_widgets.dart';
 import '../../../features/auth/presentation/auth_guard.dart';
 import '../presentation/storytelling_cubit.dart';
 import '../domain/storytelling_state.dart';
@@ -19,7 +24,6 @@ class StorytellingScreen extends StatefulWidget {
 }
 
 class _StorytellingScreenState extends State<StorytellingScreen> {
-  String? _selectedCategory;
 
   @override
   void initState() {
@@ -33,8 +37,9 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Colors.transparent,
       appBar: BariisaaAppBar(
+        calm: true,
         title: 'Storytelling',
       ),
       body: BlocBuilder<StorytellingCubit, StorytellingState>(
@@ -61,20 +66,13 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
           return const SizedBox.shrink();
         },
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 3),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 
   Widget _buildContent(StorytellingLoaded state) {
-    final allStories = state.stories;
-    final categories = state.categories;
-    final premiumCount = allStories.where((s) => s['isLocked'] == true).length;
-
-    final stories = _selectedCategory == null
-        ? allStories
-        : allStories
-            .where((s) => _s(s['category']) == _selectedCategory)
-            .toList();
+    final stories = state.stories;
+    final premiumCount = stories.where((s) => s['isLocked'] == true).length;
 
     return RefreshIndicator(
       onRefresh: () async => context.read<StorytellingCubit>().loadStories(),
@@ -82,13 +80,12 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           // ── Hero header ──
-          SliverToBoxAdapter(child: _heroHeader(stories.length, premiumCount)),
-
-          // ── Category filter chips ──
-          if (categories.isNotEmpty)
-            SliverToBoxAdapter(
-              child: _categoryChips(categories),
+          SliverToBoxAdapter(
+            child: FadeSlideIn(
+              child: _heroHeader(stories.length, premiumCount),
             ),
+          ),
+
 
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
@@ -130,178 +127,88 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
   // ═══════════════════════════════════════════════
 
   Widget _heroHeader(int storyCount, int premiumCount) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppTheme.deepPurple, AppTheme.skyBlue],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.deepPurple.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-            spreadRadius: -4,
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        CalmTokens.screenPadding,
+        12,
+        CalmTokens.screenPadding,
+        0,
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Center(
-              child: Text('📖', style: TextStyle(fontSize: 30)),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Story Time!',
-                  style: AppStyles.baloo2(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.white,
-                    height: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  premiumCount > 0
-                      ? '$storyCount stories · $premiumCount premium'
-                      : '$storyCount magical stories',
-                  style: AppStyles.nunito(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (premiumCount > 0)
+      child: CalmCard(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              width: 50,
+              height: 50,
               decoration: BoxDecoration(
-                color: AppTheme.gold,
-                borderRadius: BorderRadius.circular(999),
+                color: CalmTokens.sunshine.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: const KidIcon(KidIcons.auto_stories_rounded,
+                color: CalmTokens.ink,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.workspace_premium_rounded,
-                    size: 14,
-                    color: AppTheme.deepNavy,
-                  ),
-                  const SizedBox(width: 4),
                   Text(
-                    '$premiumCount',
+                    'Story Time',
+                    style: AppStyles.baloo2(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: CalmTokens.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    premiumCount > 0
+                        ? '$storyCount stories · $premiumCount premium'
+                        : '$storyCount stories',
                     style: AppStyles.nunito(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.deepNavy,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: CalmTokens.inkMuted,
                     ),
                   ),
                 ],
               ),
             ),
-        ],
+            if (premiumCount > 0)
+              CalmBadge(
+                label: 'Premium $premiumCount',
+                background: CalmTokens.sunshine.withValues(alpha: 0.18),
+                foreground: CalmTokens.ink,
+                icon: KidIcons.workspace_premium_rounded,
+              ),
+          ],
+        ),
       ),
     );
   }
 
   // ═══════════════════════════════════════════════
-  //  CATEGORY FILTER CHIPS
-  // ═══════════════════════════════════════════════
 
-  Widget _categoryChips(List<Map<String, dynamic>> categories) {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-        itemCount: categories.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return _chip(
-              label: 'All',
-              selected: _selectedCategory == null,
-              onTap: () => setState(() => _selectedCategory = null),
-            );
-          }
-          final cat = categories[index - 1];
-          final name = _s(cat['name']) ?? '';
-          if (name.isEmpty) return const SizedBox.shrink();
-          return _chip(
-            label: name,
-            selected: _selectedCategory == name,
-            onTap: () => setState(() => _selectedCategory = name),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _chip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppTheme.skyBlue : AppTheme.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? AppTheme.skyBlue
-                : AppTheme.skyBlue.withValues(alpha: 0.3),
-            width: 1.5,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppTheme.skyBlue.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          style: AppStyles.nunito(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: selected ? AppTheme.white : AppTheme.darkNavy,
-          ),
-        ),
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════
   //  STORY CARD
   // ═══════════════════════════════════════════════
 
   Widget _storyCard(
+    BuildContext context,
+    Map<String, dynamic> story,
+    int index,
+  ) {
+    return FadeSlideIn(
+      delay: index < 6 ? BariisaaMotion.stagger * index : Duration.zero,
+      child: _PressScale(child: _buildStoryCard(context, story, index)),
+    );
+  }
+
+  Widget _buildStoryCard(
     BuildContext context,
     Map<String, dynamic> story,
     int index,
@@ -331,19 +238,13 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: AppTheme.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            AppTheme.clayShadow(
-              color: AppTheme.deepNavy.withValues(alpha: 0.12),
-              blur: 18,
-              dy: 6,
-              spread: -3,
-            ).first,
-          ],
+          color: CalmTokens.surfaceCard,
+          borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
+          border: Border.all(color: CalmTokens.line),
+          boxShadow: CalmTokens.cardShadow,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -375,7 +276,7 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
                       colors: [
                         Colors.black.withValues(alpha: 0.05),
                         Colors.black.withValues(alpha: 0.05),
-                        Colors.black.withValues(alpha: 0.65),
+                        Colors.black.withValues(alpha: 0.55),
                       ],
                       stops: const [0.0, 0.45, 1.0],
                     ),
@@ -400,8 +301,7 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.schedule_rounded,
+                        const KidIcon(KidIcons.schedule_rounded,
                           size: 13,
                           color: Colors.white,
                         ),
@@ -438,8 +338,7 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.lock_rounded,
+                        const KidIcon(KidIcons.lock_rounded,
                           size: 13,
                           color: AppTheme.deepNavy,
                         ),
@@ -472,8 +371,7 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
+                child: const KidIcon(KidIcons.play_arrow_rounded,
                   size: 32,
                   color: AppTheme.deepNavy,
                 ),
@@ -536,10 +434,8 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
 
   void _showUnlockDialog(BuildContext context, Map<String, dynamic> story) {
     final title = _s(story['title']) ?? 'This story';
-    showModalBottomSheet(
+    showBariisaaSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
         decoration: const BoxDecoration(
@@ -570,8 +466,7 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
                     color: AppTheme.gold.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
-                    Icons.workspace_premium_rounded,
+                  child: const KidIcon(KidIcons.workspace_premium_rounded,
                     size: 28,
                     color: AppTheme.gold,
                   ),
@@ -600,29 +495,15 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.push(AppRoutes.paywall);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.gold,
-                  foregroundColor: AppTheme.deepNavy,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: const Text(
-                  'Go to Premium',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+            AnimatedPrimaryButton(
+              label: 'Go to Premium',
+              icon: KidIcons.workspace_premium_rounded,
+              backgroundColor: AppTheme.gold,
+              textColor: AppTheme.deepNavy,
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push(AppRoutes.paywall);
+              },
             ),
             const SizedBox(height: 12),
             TextButton(
@@ -646,18 +527,11 @@ class _StorytellingScreenState extends State<StorytellingScreen> {
     return Container(
       width: double.infinity,
       height: 210,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppTheme.deepPurple, AppTheme.skyBlue],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+      color: CalmTokens.surfaceMuted,
       child: const Center(
-        child: Icon(
-          Icons.video_library_rounded,
-          size: 56,
-          color: AppTheme.white,
+        child: KidIcon(KidIcons.video_library_rounded,
+          size: 48,
+          color: CalmTokens.inkFaint,
         ),
       ),
     );
@@ -763,6 +637,37 @@ class _StoryShimmerListState extends State<_StoryShimmerList>
         border: Border.all(
           color: AppTheme.skyBlue.withValues(alpha: 0.08),
         ),
+      ),
+    );
+  }
+}
+
+/// Press-scale that listens to pointer events without joining the gesture
+/// arena, so the story card's existing tap handler keeps working.
+class _PressScale extends StatefulWidget {
+  final Widget child;
+  const _PressScale({required this.child});
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = BariisaaMotion.reducedMotion(context);
+    return Listener(
+      onPointerDown: reduce ? null : (_) => setState(() => _pressed = true),
+      onPointerUp: reduce ? null : (_) => setState(() => _pressed = false),
+      onPointerCancel:
+          reduce ? null : (_) => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed && !reduce ? 0.98 : 1.0,
+        duration: BariisaaMotion.adapt(context, BariisaaMotion.press),
+        curve: BariisaaMotion.inOut,
+        child: widget.child,
       ),
     );
   }

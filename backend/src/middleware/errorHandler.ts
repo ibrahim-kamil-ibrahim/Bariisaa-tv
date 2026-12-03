@@ -22,6 +22,25 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
     return errorResponse(res, err.message, err.statusCode);
   }
 
+  // Malformed JSON is a client error, not a server fault — answer 400 and keep
+  // the error log clean.
+  if (err.name === 'SyntaxError' && (err as Error & { type?: string }).type === 'entity.parse.failed') {
+    return errorResponse(res, 'Invalid JSON in request body', 400);
+  }
+
+  // Static file responses (Range requests) carry their own status/headers.
+  // Passing them through avoids turning a 416 into a 500.
+  const httpErr = err as Error & {
+    status?: number;
+    statusCode?: number;
+    headers?: Record<string, string>;
+  };
+  if (httpErr.statusCode && httpErr.statusCode < 500) {
+    res.status(httpErr.statusCode);
+    if (httpErr.headers) res.set(httpErr.headers);
+    return res.end();
+  }
+
   logger.error(`Unexpected error on ${_req.method} ${_req.originalUrl}:`, err);
 
   // Prisma schema drift: the generated client knows about a table/column that
@@ -55,6 +74,15 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
 
   if (err.name === 'UnauthorizedError') {
     return errorResponse(res, 'You need to log in to do that.', 401);
+  }
+
+  if (err.name === 'MulterError') {
+    const code = (err as Error & { code?: string }).code;
+    let message = 'Upload failed';
+    if (code === 'LIMIT_FILE_SIZE') message = 'Each image must be 5 MB or smaller';
+    else if (code === 'LIMIT_FILE_COUNT') message = 'You can upload at most 100 images at a time';
+    else if (code === 'LIMIT_UNEXPECTED_FILE') message = 'Unexpected file field. Use "files".';
+    return errorResponse(res, message, 400);
   }
 
   return errorResponse(

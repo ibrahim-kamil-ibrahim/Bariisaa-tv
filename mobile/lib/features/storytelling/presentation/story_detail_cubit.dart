@@ -1,3 +1,4 @@
+import 'package:naik_mobile/core/network/api_error.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/story_detail_state.dart';
@@ -16,14 +17,22 @@ class StoryDetailCubit extends Cubit<StoryDetailState> {
     emit(StoryDetailLoading());
     try {
       final story = await _repository.getStory(storyId);
+      List<Map<String, dynamic>> related = [];
+      try {
+        final all = await _repository.getStories();
+        related = all
+            .where((s) => s['id']?.toString() != storyId)
+            .take(8)
+            .toList();
+      } catch (_) {}
       if (isClosed) return;
-      emit(StoryDetailLoaded(story));
+      emit(StoryDetailLoaded(story, relatedStories: related));
     } on DioException catch (e) {
       if (isClosed) return;
       emit(StoryDetailError(_messageOf(e)));
     } catch (e) {
       if (isClosed) return;
-      emit(StoryDetailError('Failed to load story: $e'));
+      emit(StoryDetailError(mapApiError(e).message));
     }
   }
 

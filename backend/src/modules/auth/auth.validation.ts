@@ -7,21 +7,27 @@ const phoneSchema = z.string().refine(
 
 const passwordSchema = z.string().min(8, 'Password must be at least 8 characters');
 
+// Optional onboarding data collected during signup (age, gender, avatar).
+// Zod strips unknown keys by default, so every signup schema must declare it.
+const profileDataSchema = z.record(z.any()).optional();
+
 export const guestSignupSchema = z.object({
   name: z.string().min(2).max(100),
-  profileData: z.record(z.any()).optional(),
+  profileData: profileDataSchema,
 });
 
 export const emailSignupSchema = z.object({
   email: z.string().email(),
   password: passwordSchema,
   name: z.string().min(2).max(100),
+  profileData: profileDataSchema,
 });
 
 export const phoneSignupSchema = z.object({
   phone: phoneSchema,
   password: passwordSchema,
   name: z.string().min(2).max(100),
+  profileData: profileDataSchema,
 });
 
 export const loginSchema = z.object({
@@ -77,6 +83,7 @@ export const usernameSignupSchema = z.object({
   username: z.string().min(3).max(30).regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
   password: passwordSchema,
   name: z.string().min(2).max(100),
+  profileData: profileDataSchema,
 });
 
 export const usernameLoginSchema = z.object({

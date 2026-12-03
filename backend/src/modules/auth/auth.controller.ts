@@ -16,8 +16,8 @@ export async function signupGuestHandler(req: Request, res: Response, next: Next
 
 export async function signupEmailHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const { email, password, name } = req.body;
-    const result = await authService.signupWithEmail(email, password, name);
+    const { email, password, name, profileData } = req.body;
+    const result = await authService.signupWithEmail(email, password, name, profileData);
     successResponse(res, result, 'Account created. Check your email to verify.', 201);
   } catch (error) {
     next(error);
@@ -26,8 +26,8 @@ export async function signupEmailHandler(req: Request, res: Response, next: Next
 
 export async function signupPhoneHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const { phone, password, name } = req.body;
-    const result = await authService.signupWithPhone(phone, password, name);
+    const { phone, password, name, profileData } = req.body;
+    const result = await authService.signupWithPhone(phone, password, name, profileData);
     successResponse(res, result, 'Account created. OTP sent to your phone.', 201);
   } catch (error) {
     next(error);
@@ -36,8 +36,8 @@ export async function signupPhoneHandler(req: Request, res: Response, next: Next
 
 export async function signupUsernameHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const { username, password, name } = req.body;
-    const result = await authService.signupWithUsername(username, password, name);
+    const { username, password, name, profileData } = req.body;
+    const result = await authService.signupWithUsername(username, password, name, profileData);
     successResponse(res, result, 'Account created successfully', 201);
   } catch (error) {
     next(error);

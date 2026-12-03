@@ -1,13 +1,15 @@
+import 'package:naik_mobile/shared/icons/kid_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/animations/animated_widgets.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../presentation/favorites_cubit.dart';
 import '../domain/favorites_state.dart';
 import '../../screen_theme/themed_screen_scaffold.dart';
+import '../../offline/presentation/offline_cubit.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -26,8 +28,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: BariisaaAppBar(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
         title: 'Favorites',
       ),
       body: ThemedScreenScaffold(
@@ -56,24 +58,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             if (state is FavoritesLoaded) {
               if (state.books.isEmpty) {
                 return FunEmptyState(
-                  emoji: '💛',
+                  icon: KidIcons.favorite_border_rounded,
                   title: 'No favorites yet',
-                  subtitle: 'Tap the ⭐ to save books!',
-                  action: GestureDetector(
-                    onTap: () => context.push(AppRoutes.discovery),
-                    child: Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: AppTheme.funButtonDecoration(AppTheme.gold),
-                      child: Text(
-                        'Explore Books',
-                        style: AppStyles.nunito(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.deepIndigo,
-                        ),
-                      ),
-                    ),
+                  subtitle: 'Tap the heart on any book to save it here.',
+                  action: AnimatedPrimaryButton(
+                    label: 'Explore books',
+                    icon: KidIcons.explore_rounded,
+                    onPressed: () => context.push(AppRoutes.discovery),
                   ),
                 );
               }
@@ -97,6 +88,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         itemCount: state.books.length,
                         itemBuilder: (context, index) {
                           final book = state.books[index];
+                          final isDownloaded = context
+                              .watch<OfflineCubit>()
+                              .isBookDownloaded(book.id);
                           return Stack(
                             children: [
                               KidsBookCard(
@@ -106,6 +100,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                     ? book.authors.first.name
                                     : null,
                                 rating: book.avgRating,
+                                isAudio: book.audioFile?.fileUrl != null &&
+                                    book.audioFile!.fileUrl.isNotEmpty,
+                                isDownloaded: isDownloaded,
                                 onTap: () => context.push(
                                   AppRoutes.bookDetail.replaceFirst(
                                     ':id',

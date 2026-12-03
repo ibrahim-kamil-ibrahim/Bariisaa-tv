@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const subscribeSchema = z.object({
   planId: z.string(),
   couponCode: z.string().optional(),
-  gateway: z.enum(['TELEBIRR', 'STRIPE', 'CHAPA', 'MANUAL']),
+  gateway: z.enum(['CHECHEPAY', 'STRIPE', 'MANUAL']),
   // Manual payment fields (bank transfer / mobile money)
   channel: z.enum(['BANK', 'MOBILE_MONEY']).optional(),
   accountName: z.string().max(120).optional(),

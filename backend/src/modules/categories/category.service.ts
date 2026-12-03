@@ -30,7 +30,7 @@ export async function createCategory(data: { name: string; description?: string;
       parentId: data.parentId,
       imageUrl: data.imageUrl,
       iconEmoji: data.iconEmoji,
-      route: data.route,
+      route: data.route || null,
       sortOrder: data.sortOrder ?? 0,
     },
     include: {
@@ -75,7 +75,7 @@ export async function updateCategory(id: string, data: { name?: string; descript
 
   if (data.imageUrl !== undefined) updateData.imageUrl = data.imageUrl;
   if (data.iconEmoji !== undefined) updateData.iconEmoji = data.iconEmoji;
-  if (data.route !== undefined) updateData.route = data.route;
+  if (data.route !== undefined) updateData.route = data.route || null;
   if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
 
   const category = await prisma.category.update({

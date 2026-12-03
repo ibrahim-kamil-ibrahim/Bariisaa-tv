@@ -39,8 +39,8 @@ class _CategoryBrowseScreenState extends State<CategoryBrowseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: BariisaaAppBar(
+      backgroundColor: Colors.transparent,
+      appBar: BariisaaAppBar(calm: true,
         title: 'Categories',
       ),
       body: BlocListener<DiscoveryCubit, DiscoveryState>(
@@ -139,7 +139,7 @@ class _CategoryBrowseScreenState extends State<CategoryBrowseScreen> {
         return const FunEmptyState(emoji: '📚', title: 'No books here yet');
       }
       return GridView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           childAspectRatio: 0.62,

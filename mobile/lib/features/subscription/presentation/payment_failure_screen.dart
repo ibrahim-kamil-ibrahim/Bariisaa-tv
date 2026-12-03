@@ -1,8 +1,10 @@
+import 'package:naik_mobile/shared/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/animations/animated_widgets.dart';
 import '../../../core/navigation/app_router.dart';
 
 class PaymentFailureScreen extends StatelessWidget {
@@ -12,21 +14,23 @@ class PaymentFailureScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isAuthError = errorMessage != null &&
+        (errorMessage!.toLowerCase().contains('token') ||
+            errorMessage!.toLowerCase().contains('expired') ||
+            errorMessage!.toLowerCase().contains('sign in') ||
+            errorMessage!.toLowerCase().contains('unauthorized'));
+
+    final displayMessage = isAuthError
+        ? 'Your login session has expired. Please sign in to complete your payment.'
+        : (errorMessage ?? 'Something went wrong. Please try again.');
+
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
-      appBar: AppBar(
-        leading: KidsIconButton(
-          onTap: () => context.go(AppRoutes.discovery),
-          child: const Icon(Icons.arrow_back_rounded, color: AppTheme.darkNavy),
-        ),
-        title: Text(
-          'Payment Failed',
-          style: AppStyles.baloo2(
-            fontSize: AppTheme.titleSize,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.darkNavy,
-          ),
-        ),
+      backgroundColor: Colors.transparent,
+      appBar: const BariisaaAppBar(
+        calm: true,
+        title: 'Payment Failed',
+        showMenu: false,
+        showProfile: false,
       ),
       body: SafeArea(
         child: Padding(
@@ -34,23 +38,51 @@ class PaymentFailureScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('😅', style: TextStyle(fontSize: 100)),
+              AnimatedErrorShake(
+                child: Container(
+                  width: 110,
+                  height: 110,
+                  decoration: BoxDecoration(
+                    color: AppTheme.playfulRed.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: AppIcon(isAuthError ? AppIcons.lock_rounded : AppIcons.error_outline_rounded,
+                    size: 58,
+                    color: AppTheme.playfulRed,
+                  ),
+                ),
+              ),
               const SizedBox(height: 24),
               Text(
-                errorMessage ?? 'Something went wrong. Please try again.',
+                displayMessage,
                 style: AppStyles.nunito(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.creamText,
+                  color: AppTheme.darkNavy,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 36),
+              if (isAuthError) ...[
+                BigTapButton(
+                  onPressed: () => context.go(AppRoutes.login),
+                  color: AppTheme.skyBlue,
+                  child: Text(
+                    'Sign In',
+                    style: AppStyles.nunito(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               BigTapButton(
-                onPressed: () => context.pop(),
+                onPressed: () => isAuthError ? context.go(AppRoutes.login) : context.pop(),
                 color: AppTheme.playfulRed,
                 child: Text(
-                  'Try Again',
+                  isAuthError ? 'Sign In & Retry' : 'Try Again',
                   style: AppStyles.nunito(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,

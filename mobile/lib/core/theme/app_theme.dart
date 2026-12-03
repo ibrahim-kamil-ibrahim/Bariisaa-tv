@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import 'package:naik_mobile/core/theme/kids_design_tokens.dart';
+import 'package:naik_mobile/shared/animations/kids_motion.dart';
 
 /// ─────────────────────────────────────────────────────────────
 ///  BARIISAA TV — brand theme: yellow-first with blue accents
@@ -16,6 +17,7 @@ class AppTheme {
   //  CANONICAL BRAND TOKENS
   // ═══════════════════════════════════════════════
   static const Color sunnyYellow = KidsDesignTokens.sunnyYellow;
+  static const Color warmOrange = KidsDesignTokens.warmOrange;
   static const Color skyBlue = KidsDesignTokens.skyBlue;
   static const Color skyBlueLight = KidsDesignTokens.skyBlueLight;
   static const Color playfulRed = KidsDesignTokens.playfulRed;
@@ -32,6 +34,7 @@ class AppTheme {
 
   // ── Brand colors (kids-first yellow/blue palette) ──
   static const Color primaryYellow = sunnyYellow;   // #FFC53D — bg, CTA, warm
+  static const Color primaryOrange = warmOrange;   // #FF9800 — warm brand orange
   static const Color accentBlue = skyBlue;          // #2196F3 — active, icons, links
   static const Color accentBlueLight = skyBlueLight;// #81D4FA — decorative
   static const Color errorRed = playfulRed;         // #FF6B6B — error, warn
@@ -50,14 +53,7 @@ class AppTheme {
   static const Color darkText = textDark;           // #1F2A4A — alias for primary text
   static const Color cardShadow = Color(0x1A1F2A4A);  // subtle shadow
   static const Color textShadow = Color(0x401F2A4A);   // text shadow overlay
-  static const Color creamText = Color(0xFFF5E6B8);   // warm cream text
   static const Color softGrey = Color(0xFFE8E8E8);    // neutral grey
-  static const Color freshGreen = Color(0xFF4FD1A5);  // success green
-  static const Color lightPurple = Color(0xFFB79CEC); // soft purple
-  static const Color softWhite = Color(0xFFF8F9FA);   // near-white
-  static const Color deepPurple = Color(0xFF7C4DFF);  // deep purple accent
-  static const Color cardPurple = Color(0xFFEDE7F6);  // light purple card
-  static const Color deepIndigo = Color(0xFF3F51B5);  // deep indigo
 
   // ── Parent-zone theme (separate, muted, adult) ──
   static const Color parentBg = Color(0xFFFFF8E1);
@@ -109,7 +105,13 @@ class AppTheme {
   );
 
   static LinearGradient backgroundGradient() => const LinearGradient(
-    colors: [Color(0xFFFFC53D), Color(0xFFFFE082)],
+    colors: [Color(0xFFFFC53D), Color(0xFFFF9800)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  static LinearGradient yellowOrangeGradient() => const LinearGradient(
+    colors: [Color(0xFFFFC53D), Color(0xFFFF9800)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
@@ -190,10 +192,19 @@ class AppTheme {
   static ThemeData lightTheme() {
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.iOS: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.macOS: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.windows: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.linux: BariisaaPageTransitionsBuilder(),
+        },
+      ),
       fontFamily: 'Nunito',
-      fontFamilyFallback: const ['NotoSansEthiopic', 'NotoColorEmoji'],
+      fontFamilyFallback: const ['NotoSansEthiopic'],
       brightness: Brightness.light,
-      scaffoldBackgroundColor: creamBg,
+      scaffoldBackgroundColor: Colors.transparent,
       colorScheme: const ColorScheme.light(
         primary: sunnyYellow,
         onPrimary: deepNavy,
@@ -422,12 +433,13 @@ class AppTheme {
         elevation: 4,
         shadowColor: cardShadow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected))
+          if (states.contains(WidgetState.selected)) {
             return AppStyles.nunito(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: skyBlue,
             );
+          }
           return AppStyles.nunito(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -435,8 +447,9 @@ class AppTheme {
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected))
+          if (states.contains(WidgetState.selected)) {
             return const IconThemeData(size: 30, color: skyBlue);
+          }
           return const IconThemeData(size: 28, color: deepNavy);
         }),
       ),
@@ -487,10 +500,19 @@ class AppTheme {
     const surfaceDark = Color(0xFF2E3C5C);
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.iOS: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.macOS: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.windows: BariisaaPageTransitionsBuilder(),
+          TargetPlatform.linux: BariisaaPageTransitionsBuilder(),
+        },
+      ),
       fontFamily: 'Nunito',
-      fontFamilyFallback: const ['NotoSansEthiopic', 'NotoColorEmoji'],
+      fontFamilyFallback: const ['NotoSansEthiopic'],
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: deepNavy,
+      scaffoldBackgroundColor: Colors.transparent,
       colorScheme: const ColorScheme.dark(
         primary: sunnyYellow,
         onPrimary: deepNavy,
@@ -673,12 +695,13 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 4,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected))
+          if (states.contains(WidgetState.selected)) {
             return AppStyles.nunito(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: sunnyYellow,
             );
+          }
           return AppStyles.nunito(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -686,8 +709,9 @@ class AppTheme {
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected))
+          if (states.contains(WidgetState.selected)) {
             return const IconThemeData(size: 30, color: sunnyYellow);
+          }
           return const IconThemeData(size: 28, color: textMuted);
         }),
       ),
