@@ -42,7 +42,7 @@ const envSchema = z.object({
   // ChechePay merchant gateway — https://merchant.chechepay.com/docs
   // Server-side only. Never ship these values to the mobile app.
   CHECHEPAY_API_KEY: z.string().optional(),
-  CHECHEPAY_BASE_URL: z.string().default('https://dev.chechepay.com/finance/api/v1'),
+  CHECHEPAY_BASE_URL: z.string().default('https://merchant.chechepay.com/finance/api/v1'),
   CHECHEPAY_WEBHOOK_SECRET: z.string().optional(),
   CHECHEPAY_CURRENCY: z.string().default('ETB'),
   CHECHEPAY_TIMEOUT_MS: z.coerce.number().default(20000),

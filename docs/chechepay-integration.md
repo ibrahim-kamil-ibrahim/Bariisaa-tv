@@ -12,7 +12,7 @@ Official docs: <https://merchant.chechepay.com/docs>
 | Webhook | `POST /api/v1/payments/webhooks/chechepay` | `X-Cheche-Signature` = HMAC-SHA256(raw body, signing secret). Events: `payment.succeeded`, `payment.failed`, … |
 | Browser return | `GET /api/v1/payments/chechepay/return?tx_ref=…` | Static HTML only. **Never** changes state. |
 
-Base URL: `https://dev.chechepay.com/finance/api/v1` (default). Test keys start with `pk_test_`, live keys with `pk_live_`.
+Base URL: `https://merchant.chechepay.com/finance/api/v1` (default). The Finance API takes the **secret** key in `X-API-Key`: `sk_test_…` for sandbox, `sk_live_…` for live. `pk_test_`/`pk_live_` public keys are never accepted as `X-API-Key`.
 
 ## Webhook URL
 
@@ -29,9 +29,9 @@ https://naik.bariisaatv.com/api/v1/payments/chechepay/return?tx_ref=…
 ## Environment variables (backend only)
 
 ```dotenv
-CHECHEPAY_API_KEY=pk_test_…
+CHECHEPAY_API_KEY=sk_test_…
 CHECHEPAY_WEBHOOK_SECRET=…
-CHECHEPAY_BASE_URL=https://dev.chechepay.com/finance/api/v1
+CHECHEPAY_BASE_URL=https://merchant.chechepay.com/finance/api/v1
 CHECHEPAY_CURRENCY=ETB
 CHECHEPAY_TIMEOUT_MS=20000
 ```
@@ -94,4 +94,4 @@ npx jest src/modules/payments src/modules/subscriptions --runInBand
 npx jest --runInBand          # full suite
 ```
 
-Fixtures use `CHECHEPAY_API_KEY=pk_test_unit_tests` from `test/setup.ts`; no live calls or real money.
+Fixtures use `CHECHEPAY_API_KEY=sk_test_unit_tests` from `test/setup.ts`; no live calls or real money.

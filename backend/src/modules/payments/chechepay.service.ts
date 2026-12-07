@@ -9,7 +9,7 @@ import logger from '../../utils/logger';
  * ChechePay merchant gateway client.
  *
  * Official docs: https://merchant.chechepay.com/docs
- *  - Base URL: CHECHEPAY_BASE_URL (default https://dev.chechepay.com/finance/api/v1)
+ *  - Base URL: CHECHEPAY_BASE_URL (default https://merchant.chechepay.com/finance/api/v1)
  *  - Auth: X-API-Key (test keys are pk_test_…, live keys pk_live_…)
  *  - Initialize: POST /transactions/initialize
  *  - Server-to-server verify: GET /transactions/merchant-verify/:tx_ref
@@ -97,6 +97,36 @@ function asDate(value: unknown): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+/**
+ * ChechePay rejects callback/return URLs that are not public HTTPS origins
+ * (APISIX answers 403 for localhost/private/http URLs). When APP_URL is a
+ * local development origin we simply omit them; the hosted checkout still
+ * works and the webhook configured in the dashboard remains the source of
+ * truth.
+ */
+function publicHttpsOrigin(): string | null {
+  const raw = (env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:') return null;
+    const host = url.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host.endsWith('.local') ||
+      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
+    ) {
+      return null;
+    }
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
 function providerFailure(operation: string, error: unknown): never {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status ?? 'network';
@@ -146,6 +176,12 @@ export async function initializeTransaction(input: {
   payerEmail?: string | null;
 }): Promise<ChechepayInitializeResult> {
   const client = getClient();
+  const origin = publicHttpsOrigin();
+  if (!origin) {
+    logger.warn(
+      'ChechePay: APP_URL is not a public HTTPS origin; sending initialize without callback_url/return_url'
+    );
+  }
 
   let response;
   try {
@@ -156,10 +192,14 @@ export async function initializeTransaction(input: {
       ...(input.phoneNumber ? { phone_number: input.phoneNumber } : {}),
       ...(input.payerName ? { payer_name: input.payerName } : {}),
       ...(input.payerEmail ? { payer_email: input.payerEmail } : {}),
-      callback_url: `${env.APP_URL}/api/v1/payments/webhooks/chechepay`,
-      return_url: `${env.APP_URL}/api/v1/payments/chechepay/return?tx_ref=${encodeURIComponent(
-        input.txRef
-      )}`,
+      ...(origin
+        ? {
+            callback_url: `${origin}/api/v1/payments/webhooks/chechepay`,
+            return_url: `${origin}/api/v1/payments/chechepay/return?tx_ref=${encodeURIComponent(
+              input.txRef
+            )}`,
+          }
+        : {}),
     });
   } catch (error) {
     providerFailure('initialize', error);
@@ -217,7 +257,7 @@ export async function verifyTransaction(txRef: string): Promise<ChechepayVerific
   const isFinal =
     typeof data?.is_final === 'boolean'
       ? (data.is_final as boolean)
-      : ['SUCCEEDED', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(status);
+      : ['SUCCEEDED', 'FAILED', 'DECLINED', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(status);
 
   return {
     transactionId: asString(data?.transaction_id) || null,

@@ -586,7 +586,7 @@ export async function getPaymentStatus(paymentId: string, userId: string) {
         if (verification.status === 'SUCCEEDED') {
           assertChechepayAmount(payment as unknown as ChechepayPaymentRecord, verification);
           await activateChechepayPayment(payment.id, verification);
-        } else if (['FAILED', 'CANCELLED'].includes(verification.status)) {
+        } else if (['FAILED', 'DECLINED', 'CANCELLED', 'CANCELED'].includes(verification.status)) {
           await markChechepayFailed(payment.id, verification.status);
         }
       } catch (error) {
