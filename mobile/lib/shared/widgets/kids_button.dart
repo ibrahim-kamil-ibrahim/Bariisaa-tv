@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:naik_mobile/core/theme/kids_brand.dart';
 import 'package:naik_mobile/shared/animations/animated_widgets.dart';
-import 'package:naik_mobile/shared/loading/app_loading.dart';
 import 'package:naik_mobile/shared/styles.dart';
 
 /// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -75,6 +74,7 @@ class KidsButton extends StatelessWidget {
       pressedScale: 0.95,
       child: Container(
         height: KidsBrand.buttonHeight,
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
           color: variant == KidsButtonVariant.primary
@@ -87,8 +87,8 @@ class KidsButton extends StatelessWidget {
           boxShadow: _buildShadow(),
         ),
         child: isLoading
-            ? AppButtonLoader(
-                size: 22,
+            ? AnimatedLoadingDots(
+                dotSize: 7,
                 color: variant == KidsButtonVariant.primary
                     ? KidsBrand.deepNavy
                     : KidsBrand.sky,
