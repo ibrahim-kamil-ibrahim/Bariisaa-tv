@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:naik_mobile/shared/styles.dart';
-import 'package:naik_mobile/core/theme/kids_design_tokens.dart';
+import 'package:naik_mobile/core/theme/kids_brand.dart';
 import 'package:naik_mobile/shared/animations/kids_motion.dart';
 
 /// ─────────────────────────────────────────────────────────────
@@ -9,51 +9,64 @@ import 'package:naik_mobile/shared/animations/kids_motion.dart';
 ///  Backgrounds/surfaces are warm yellow; blue is used for active
 ///  states, icons, and accents. White is used for cards/text
 ///  readability against yellow.
+///
+///  Canonical tokens come from [KidsBrand]. Legacy aliases
+///  (sunnyYellow, skyBlue, darkNavy, etc.) are kept for
+///  backward compatibility during migration.
 /// ─────────────────────────────────────────────────────────────
 class AppTheme {
   AppTheme._();
 
   // ═══════════════════════════════════════════════
-  //  CANONICAL BRAND TOKENS
+  //  CANONICAL BRAND TOKENS (from KidsBrand)
   // ═══════════════════════════════════════════════
-  static const Color sunnyYellow = KidsDesignTokens.sunnyYellow;
-  static const Color warmOrange = KidsDesignTokens.warmOrange;
-  static const Color skyBlue = KidsDesignTokens.skyBlue;
-  static const Color skyBlueLight = KidsDesignTokens.skyBlueLight;
-  static const Color playfulRed = KidsDesignTokens.playfulRed;
-  static const Color mintGreen = KidsDesignTokens.mintGreen;
-  static const Color softPurple = KidsDesignTokens.softPurple;
-  static const Color softAmber = KidsDesignTokens.softAmber;
-  static const Color darkNavy = KidsDesignTokens.darkNavy;
-  static const Color deepNavy = KidsDesignTokens.deepNavy;
-  static const Color charcoal = KidsDesignTokens.charcoal;
-  static const Color silver = KidsDesignTokens.silver;
-  static const Color creamBg = KidsDesignTokens.creamBg;
-  static const Color white = KidsDesignTokens.white;
-  static const Color offWhite = KidsDesignTokens.offWhite;
+  static const Color sunny = KidsBrand.sunny;
+  static const Color sunnyDeep = KidsBrand.sunnyDeep;
+  static const Color sky = KidsBrand.sky;
+  static const Color skyLight = KidsBrand.skyLight;
+  static const Color mint = KidsBrand.mint;
+  static const Color red = KidsBrand.red;
+  static const Color purple = KidsBrand.purple;
+  static const Color navy = KidsBrand.navy;
+  static const Color deepNavy = KidsBrand.deepNavy;
+  static const Color charcoal = KidsBrand.charcoal;
+  static const Color silver = KidsBrand.silver;
+  static const Color offWhite = KidsBrand.offWhite;
+  static const Color white = KidsBrand.white;
+  static const Color line = KidsBrand.line;
+  static const Color lineStrong = KidsBrand.lineStrong;
 
-  // ── Brand colors (kids-first yellow/blue palette) ──
-  static const Color primaryYellow = sunnyYellow;   // #FFC53D — bg, CTA, warm
-  static const Color primaryOrange = warmOrange;   // #FF9800 — warm brand orange
-  static const Color accentBlue = skyBlue;          // #2196F3 — active, icons, links
-  static const Color accentBlueLight = skyBlueLight;// #81D4FA — decorative
-  static const Color errorRed = playfulRed;         // #FF6B6B — error, warn
-  static const Color successGreen = mintGreen;      // #4FD1A5 — success
-  static const Color sectionPurple = softPurple;    // #B79CEC — secondary sections
-  static const Color textDark = darkNavy;           // #1F2A4A — primary text
-  static const Color textNavy = deepNavy;           // #0F1A2E — hero, dark mode bg
-  static const Color textSecondary = charcoal;      // #3E4A5E — secondary text
-  static const Color textMuted = silver;            // #90A4AE — hints, disabled
-  static const Color surfaceWhite = white;          // #FFFFFF — cards, modals
-  static const Color surfaceOffWhite = offWhite;    // #FFFDF5 — card inner
-  static const Color bgYellow = creamBg;            // #FFC53D — scaffold
-  static const Color gold = sunnyYellow;            // alias for CTA
+  // ── Legacy aliases (kept for backward compatibility) ──
+  static const Color sunnyYellow = sunny;       // #FFC53D — deprecated, use sunny
+  static const Color warmOrange = Color(0xFFFF9800);
+  static const Color skyBlue = sky;             // #2196F3 — deprecated, use sky
+  static const Color skyBlueLight = skyLight;   // #81D4FA — deprecated, use skyLight
+  static const Color playfulRed = red;          // #FF6B6B — deprecated, use red
+  static const Color mintGreen = mint;          // #4FD1A5 — deprecated, use mint
+  static const Color softPurple = purple;       // #B79CEC — deprecated, use purple
+  static const Color softAmber = Color(0xFFFFB74D);
+  static const Color darkNavy = navy;           // #1F2A4A — deprecated, use navy
+  static const Color textDark = navy;           // alias
+  static const Color textNavy = deepNavy;       // alias
+  static const Color textSecondary = charcoal;  // alias
+  static const Color textMuted = silver;        // alias
+  static const Color surfaceWhite = white;      // alias
+  static const Color surfaceOffWhite = offWhite;// alias
+  static const Color bgYellow = sunny;          // alias — deprecated, use sunny
+  static const Color gold = sunny;              // alias — deprecated, use sunny
+  // Additional aliases for files still using old names
+  static const Color accentBlue = sky;
+  static const Color accentBlueLight = skyLight;
+  static const Color errorRed = red;
+  static const Color successGreen = mint;
+  static const Color sectionPurple = purple;
+  static const Color creamBg = sunny;
 
-  // ── Additional semantic colors used across the app ──
-  static const Color darkText = textDark;           // #1F2A4A — alias for primary text
-  static const Color cardShadow = Color(0x1A1F2A4A);  // subtle shadow
-  static const Color textShadow = Color(0x401F2A4A);   // text shadow overlay
-  static const Color softGrey = Color(0xFFE8E8E8);    // neutral grey
+  // ── Additional semantic colors ──
+  static const Color darkText = navy;
+  static const Color cardShadow = Color(0x1A1F2A4A);
+  static const Color textShadow = Color(0x401F2A4A);
+  static const Color softGrey = Color(0xFFE8E8E8);
 
   // ── Parent-zone theme (separate, muted, adult) ──
   static const Color parentBg = Color(0xFFFFF8E1);
@@ -61,19 +74,19 @@ class AppTheme {
   static const Color parentText = Color(0xFF444444);
   static const Color parentMuted = Color(0xFF999999);
 
-  // ── Shape constants ──
-  static const double cardRadius = KidsDesignTokens.radiusCard;
-  static const double buttonRadius = KidsDesignTokens.radiusButton;
-  static const double chipRadius = KidsDesignTokens.radiusChip;
-  static const double blobRadius = KidsDesignTokens.radiusBlob;
-  static const double minTapSize = KidsDesignTokens.minTapSize;
+  // ── Shape constants (from KidsBrand) ──
+  static const double cardRadius = KidsBrand.radiusCard;
+  static const double buttonRadius = KidsBrand.radiusButton;
+  static const double chipRadius = KidsBrand.radiusPill;
+  static const double blobRadius = KidsBrand.radiusCard;
+  static const double minTapSize = KidsBrand.minTapTarget;
 
-  // ── Font sizes (early-reader friendly — big!) ──
-  static const double displaySize = KidsDesignTokens.fontDisplay;
-  static const double headlineSize = KidsDesignTokens.fontHeadline;
-  static const double titleSize = KidsDesignTokens.fontTitle;
-  static const double bodySize = KidsDesignTokens.fontBody;
-  static const double captionSize = KidsDesignTokens.fontCaption;
+  // ── Font sizes (from KidsBrand type scale) ──
+  static const double displaySize = 40;
+  static const double headlineSize = 30;
+  static const double titleSize = 24;
+  static const double bodySize = 16;
+  static const double captionSize = 14;
 
   static TextStyle get headingFont =>
       AppStyles.baloo2(fontWeight: FontWeight.w700, color: darkText);
@@ -97,7 +110,7 @@ class AppTheme {
     ];
   }
 
-  // ── Gradients ──
+  // ── Gradients (use KidsBrand canonical tokens) ──
   static LinearGradient heroGradient() => const LinearGradient(
     colors: [Color(0xFF1F2A4A), Color(0xFF2196F3)],
     begin: Alignment.topLeft,
@@ -105,13 +118,13 @@ class AppTheme {
   );
 
   static LinearGradient backgroundGradient() => const LinearGradient(
-    colors: [Color(0xFFFFC53D), Color(0xFFFF9800)],
+    colors: [KidsBrand.sunny, Color(0xFFFF9800)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 
   static LinearGradient yellowOrangeGradient() => const LinearGradient(
-    colors: [Color(0xFFFFC53D), Color(0xFFFF9800)],
+    colors: [KidsBrand.sunny, Color(0xFFFF9800)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );

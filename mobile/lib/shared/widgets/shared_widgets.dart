@@ -4,18 +4,25 @@ import 'package:naik_mobile/shared/icons/nav_3d_icons.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:naik_mobile/shared/styles.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/di/injection.dart';
 import '../../core/navigation/app_router.dart';
+import '../../core/storage/secure_storage.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/calm_tokens.dart';
+import '../../core/theme/kids_brand.dart';
 import '../../core/theme/kids_design_tokens.dart';
+import 'kids_button.dart';
+import 'kids_card.dart';
 import '../animations/kids_motion.dart';
 import '../animations/animated_widgets.dart';
 import '../../features/auth/presentation/auth_cubit.dart';
+import '../../features/parent/data/parent_pin_repository.dart';
 import '../../features/profile/domain/profile_state.dart';
 import '../../features/profile/presentation/profile_cubit.dart';
 import '../../features/audio_player/presentation/audio_player_cubit.dart';
@@ -2661,41 +2668,42 @@ class _BariisaaAppBarState extends State<BariisaaAppBar> {
 //  Consistent kid-friendly empty / loading / error states.
 // ═══════════════════════════════════════════════════════════════
 
-/// Playful loading state — a bouncing mascot + shimmer book cards
-/// (no technical spinner).
+/// Loading state — white KidsCard with brand spinner and message.
 class KidsLoadingState extends StatelessWidget {
   final String? message;
   const KidsLoadingState({super.key, this.message = 'Getting things ready…'});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const LoadingMascot(emoji: '⏳'),
-        if (message != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            message!,
-            style: AppStyles.nunito(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.charcoal,
+    return Center(
+      child: KidsCard(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: KidsBrand.sunny,
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-        const SizedBox(height: 24),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 0.72,
-          children: List.generate(4, (_) => const ShimmerBookCard()),
+            if (message != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                message!,
+                style: AppStyles.baloo2(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: KidsBrand.navy,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -2717,41 +2725,37 @@ class KidsEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: SingleChildScrollView(
+      child: KidsCard(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MascotBubble(
-              emoji: emoji,
-              size: 96,
-              backgroundColor: AppTheme.skyBlueLight.withValues(alpha: 0.4),
-            ),
-            const SizedBox(height: 20),
+            Text(emoji, style: const TextStyle(fontSize: 48)),
+            const SizedBox(height: 12),
             Text(
               title,
               style: AppStyles.baloo2(
-                fontSize: 26,
+                fontSize: KidsBrand.sectionTitle,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.darkNavy,
+                color: KidsBrand.navy,
               ),
               textAlign: TextAlign.center,
             ),
             if (subtitle != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: KidsBrand.spaceSm),
               Text(
                 subtitle!,
                 style: AppStyles.nunito(
-                  fontSize: 16,
+                  fontSize: KidsBrand.body,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.charcoal,
+                  color: KidsBrand.charcoal,
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
-            if (action != null) ...[const SizedBox(height: 24), action!],
+            if (action != null) ...[const SizedBox(height: KidsBrand.spaceLg), action!],
           ],
         ),
       ),
@@ -2772,45 +2776,38 @@ class KidsErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+      child: KidsCard(
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const MascotBubble(emoji: '😅', size: 96, label: 'Oops!'),
-            const SizedBox(height: 16),
+            Text('😵', style: const TextStyle(fontSize: 48)),
+            const SizedBox(height: 12),
+            Text(
+              'Something went wrong',
+              style: AppStyles.baloo2(
+                fontSize: KidsBrand.sectionTitle,
+                fontWeight: FontWeight.w700,
+                color: KidsBrand.navy,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: KidsBrand.spaceSm),
             Text(
               message,
               style: AppStyles.nunito(
-                fontSize: 16,
+                fontSize: KidsBrand.body,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.charcoal,
+                color: KidsBrand.charcoal,
               ),
               textAlign: TextAlign.center,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 20),
-            BigTapButton(
+            const SizedBox(height: KidsBrand.spaceLg),
+            KidsButton.primary(
               onPressed: onRetry,
-              color: AppTheme.sunnyYellow,
-              height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const KidIcon(KidIcons.refresh, size: 22, color: AppTheme.deepNavy),
-                  const SizedBox(width: 8),
-                  Text(
-                    "Let's try again!",
-                    style: AppStyles.nunito(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.deepNavy,
-                    ),
-                  ),
-                ],
-              ),
+              child: const Text('Try again'),
             ),
           ],
         ),
@@ -3063,20 +3060,40 @@ class CustomTextField extends StatelessWidget {
   }
 }
 
-/// Helper to trigger parent gate checks before sensitive actions.
+/// Helper to trigger parent PIN gate checks before sensitive actions.
+///
+/// On the first visit (when no PIN is set yet), the parent creates a 4–6 digit
+/// PIN. On every subsequent visit, the parent enters that PIN instead of solving
+/// a math question.
 class ParentalGate {
   ParentalGate._();
+
+  static const String storageKey = 'parent_pin_code';
+  static const Duration _gracePeriod = Duration(minutes: 5);
+  static DateTime? _lastVerifiedAt;
+
+  static void clearSession() {
+    _lastVerifiedAt = null;
+  }
 
   static Future<bool> verify(
     BuildContext context, {
     String title = 'For Grown-Ups Only',
   }) async {
+    final last = _lastVerifiedAt;
+    if (last != null && DateTime.now().difference(last) < _gracePeriod) {
+      return true;
+    }
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => ParentalGateDialog(title: title),
     );
-    return result ?? false;
+    final ok = result ?? false;
+    if (ok) {
+      _lastVerifiedAt = DateTime.now();
+    }
+    return ok;
   }
 }
 
@@ -3089,29 +3106,140 @@ class ParentalGateDialog extends StatefulWidget {
 }
 
 class _ParentalGateDialogState extends State<ParentalGateDialog> {
-  late int _a;
-  late int _b;
-  late int _correctAnswer;
-  late List<int> _options;
+  final _pinController = TextEditingController();
+  final _confirmController = TextEditingController();
+
+  bool _loading = true;
+  bool _submitting = false;
+  bool _createMode = false;
+  bool _hasServerPin = false;
+  bool _obscurePin = true;
+  String? _localPin;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    final random = DateTime.now().millisecondsSinceEpoch;
-    _a = 4 + (random % 6); // 4 to 9
-    _b = 3 + ((random ~/ 10) % 7); // 3 to 9
-    _correctAnswer = _a * _b;
+    _checkPinStatus();
+  }
 
-    final set = <int>{_correctAnswer};
-    var delta = 1;
-    while (set.length < 4) {
-      final fake = _correctAnswer + (delta % 2 == 0 ? delta * 2 : -delta * 3);
-      if (fake > 0 && fake != _correctAnswer) {
-        set.add(fake);
-      }
-      delta++;
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  bool get _isSignedIn {
+    try {
+      return context.read<AuthCubit>().currentUser != null;
+    } catch (_) {
+      return false;
     }
-    _options = set.toList()..shuffle();
+  }
+
+  Future<void> _checkPinStatus() async {
+    String? localPin;
+    try {
+      if (getIt.isRegistered<SecureStorageService>()) {
+        localPin = await getIt<SecureStorageService>().read(
+          key: ParentalGate.storageKey,
+        );
+      }
+    } catch (_) {}
+
+    var serverPinSet = false;
+    if ((localPin == null || localPin.isEmpty) &&
+        _isSignedIn &&
+        getIt.isRegistered<ParentPinRepository>()) {
+      try {
+        final status = await getIt<ParentPinRepository>()
+            .status()
+            .timeout(const Duration(seconds: 4));
+        serverPinSet = status.pinSet;
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _localPin = (localPin != null && localPin.isNotEmpty) ? localPin : null;
+      _hasServerPin = serverPinSet;
+      _createMode = _localPin == null && !_hasServerPin;
+      _loading = false;
+    });
+  }
+
+  Future<void> _submit() async {
+    final pin = _pinController.text.trim();
+    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
+      setState(() => _error = 'Enter a 4 to 6 digit PIN.');
+      return;
+    }
+
+    if (_createMode) {
+      final confirm = _confirmController.text.trim();
+      if (pin != confirm) {
+        setState(() => _error = 'PINs do not match.');
+        return;
+      }
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        if (getIt.isRegistered<SecureStorageService>()) {
+          await getIt<SecureStorageService>().write(
+            key: ParentalGate.storageKey,
+            value: pin,
+          );
+        }
+      } catch (_) {}
+      if (mounted) Navigator.of(context).pop(true);
+      return;
+    }
+
+    // Verify existing PIN
+    if (_localPin != null) {
+      if (pin == _localPin) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _error = 'Incorrect PIN. Try again.');
+      }
+      return;
+    }
+
+    if (_hasServerPin && getIt.isRegistered<ParentPinRepository>()) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final valid = await getIt<ParentPinRepository>().verifyPin(pin);
+        if (!mounted) return;
+        if (valid) {
+          try {
+            if (getIt.isRegistered<SecureStorageService>()) {
+              await getIt<SecureStorageService>().write(
+                key: ParentalGate.storageKey,
+                value: pin,
+              );
+            }
+          } catch (_) {}
+          if (mounted) Navigator.of(context).pop(true);
+        } else {
+          setState(() {
+            _submitting = false;
+            _error = 'Incorrect PIN. Try again.';
+          });
+        }
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _submitting = false;
+          _error = 'Incorrect PIN. Try again.';
+        });
+      }
+    }
   }
 
   @override
@@ -3122,124 +3250,203 @@ class _ParentalGateDialogState extends State<ParentalGateDialog> {
       ),
       backgroundColor: AppTheme.white,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: AppTheme.sunnyYellow.withValues(alpha: 0.25),
-                shape: BoxShape.circle,
-              ),
-              child: const KidIcon(KidIcons.lock_rounded,
-                size: 30,
-                color: AppTheme.deepNavy,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              widget.title,
-              style: AppStyles.baloo2(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.deepNavy,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Please solve this question to confirm you are a parent or grown-up:',
-              style: AppStyles.nunito(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.charcoal,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.offWhite,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppTheme.sunnyYellow.withValues(alpha: 0.5),
-                  width: 1.5,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: _loading
+            ? const SizedBox(
+                height: 140,
+                child: Center(
+                  child: CircularProgressIndicator(color: AppTheme.sunnyYellow),
                 ),
-              ),
-              child: Text(
-                '$_a  ×  $_b  =  ?',
-                style: AppStyles.baloo2(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.deepNavy,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 2.2,
-              children: _options.map((option) {
-                return BouncyScale(
-                  onTap: () {
-                    if (option == _correctAnswer) {
-                      Navigator.of(context).pop(true);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Incorrect answer. Try again!',
-                            style: AppStyles.nunito(fontWeight: FontWeight.w700),
-                          ),
-                          backgroundColor: AppTheme.playfulRed,
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                      Navigator.of(context).pop(false);
-                    }
-                  },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: CalmTokens.surfaceMuted,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppTheme.sunnyYellow,
-                        width: 1.2,
+              )
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: AppTheme.sunnyYellow.withValues(alpha: 0.25),
+                        shape: BoxShape.circle,
                       ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '$option',
-                      style: AppStyles.baloo2(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                      child: const KidIcon(
+                        KidIcons.lock_rounded,
+                        size: 30,
                         color: AppTheme.deepNavy,
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Cancel',
-                style: AppStyles.nunito(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.silver,
+                    const SizedBox(height: 14),
+                    Text(
+                      _createMode ? 'Create Parent PIN' : widget.title,
+                      style: AppStyles.baloo2(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.deepNavy,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _createMode
+                          ? 'Set a 4 to 6 digit PIN to protect Parent Zone, plans, and purchases.'
+                          : 'Enter your 4 to 6 digit Parent PIN to continue:',
+                      style: AppStyles.nunito(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.charcoal,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 18),
+                    _pinField(
+                      controller: _pinController,
+                      label: _createMode ? 'New PIN (4–6 digits)' : 'Parent PIN',
+                      autofocus: true,
+                      textInputAction: _createMode
+                          ? TextInputAction.next
+                          : TextInputAction.done,
+                      onSubmitted: _createMode ? null : (_) => _submit(),
+                    ),
+                    if (_createMode) ...[
+                      const SizedBox(height: 12),
+                      _pinField(
+                        controller: _confirmController,
+                        label: 'Confirm PIN',
+                        autofocus: false,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                      ),
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        _error!,
+                        style: AppStyles.nunito(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.playfulRed,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.sunnyYellow,
+                          foregroundColor: AppTheme.deepNavy,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: _submitting ? null : _submit,
+                        child: _submitting
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppTheme.deepNavy,
+                                ),
+                              )
+                            : Text(
+                                _createMode ? 'Save & Continue' : 'Unlock',
+                                style: AppStyles.baloo2(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.deepNavy,
+                                ),
+                              ),
+                      ),
+                    ),
+                    if (!_createMode && _isSignedIn) ...[
+                      const SizedBox(height: 6),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop(false);
+                          context.push(AppRoutes.parentPin);
+                        },
+                        child: Text(
+                          'Forgot PIN?',
+                          style: AppStyles.nunito(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: CalmTokens.sky,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: Text(
+                        'Cancel',
+                        style: AppStyles.nunito(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.silver,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+      ),
+    );
+  }
+
+  Widget _pinField({
+    required TextEditingController controller,
+    required String label,
+    required bool autofocus,
+    required TextInputAction textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
+    return TextField(
+      controller: controller,
+      autofocus: autofocus,
+      obscureText: _obscurePin,
+      keyboardType: TextInputType.number,
+      maxLength: 6,
+      textInputAction: textInputAction,
+      onSubmitted: onSubmitted,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      textAlign: TextAlign.center,
+      style: AppStyles.baloo2(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        color: AppTheme.deepNavy,
+        letterSpacing: 6,
+      ),
+      decoration: InputDecoration(
+        counterText: '',
+        labelText: label,
+        labelStyle: AppStyles.nunito(fontSize: 13, color: AppTheme.charcoal),
+        filled: true,
+        fillColor: CalmTokens.surfaceMuted,
+        suffixIcon: IconButton(
+          icon: AppIcon(
+            _obscurePin
+                ? AppIcons.visibility_off_rounded
+                : AppIcons.visibility_rounded,
+            color: AppTheme.silver,
+          ),
+          onPressed: () => setState(() => _obscurePin = !_obscurePin),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppTheme.softGrey),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppTheme.softGrey),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: CalmTokens.sky, width: 1.8),
         ),
       ),
     );

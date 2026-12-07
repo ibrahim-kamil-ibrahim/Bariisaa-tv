@@ -15,7 +15,20 @@ class AuthRepository {
   Future<bool> isLoggedIn() => _storage.isLoggedIn();
 
   Future<UserModel?> restoreSession() async {
-    final token = await _storage.getAccessToken();
+    var token = await _storage.getAccessToken();
+    // If the access token is missing but a refresh token exists,
+    // try refreshing first so returning users stay logged in.
+    if (token == null) {
+      final hasRefresh = await _storage.isLoggedIn();
+      if (hasRefresh) {
+        try {
+          await _api.refreshAccessToken();
+          token = await _storage.getAccessToken();
+        } catch (_) {
+          // Refresh failed — fall through to return null.
+        }
+      }
+    }
     if (token == null) return null;
     try {
       final res = await _api.get('/users/profile');

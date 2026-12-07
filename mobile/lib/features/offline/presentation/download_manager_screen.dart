@@ -388,22 +388,25 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        item.isDownloading
-                            ? 'Downloading...'
-                            : item.isPaused
-                            ? 'Paused'
-                            : item.isCompleted
-                            ? 'Ready (tap to play)'
-                            : item.isFailed
-                            ? 'Failed'
-                            : 'Pending',
-                        style: AppStyles.nunito(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: item.isCompleted
-                              ? AppTheme.mintGreen
-                              : AppTheme.darkNavy,
+                      Flexible(
+                        child: Text(
+                          item.isDownloading
+                              ? 'Downloading...'
+                              : item.isPaused
+                              ? 'Paused'
+                              : item.isCompleted
+                              ? 'Ready (tap to play)'
+                              : item.isFailed
+                              ? 'Failed'
+                              : 'Pending',
+                          style: AppStyles.nunito(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: item.isCompleted
+                                ? AppTheme.mintGreen
+                                : AppTheme.darkNavy,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
