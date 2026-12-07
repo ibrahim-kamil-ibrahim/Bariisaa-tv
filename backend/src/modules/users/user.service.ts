@@ -167,7 +167,7 @@ export async function listUsers(
     where.subscriptions = { none: activeSubscription };
   }
 
-  const [users, total] = await Promise.all([
+  const [users, total, totalAll, activeCount, paidCount, freeCount] = await Promise.all([
     prisma.user.findMany({
       where,
       skip: (page - 1) * limit,
@@ -204,9 +204,17 @@ export async function listUsers(
       },
     }),
     prisma.user.count({ where }),
+    prisma.user.count(),
+    prisma.user.count({ where: { status: 'ACTIVE' } }),
+    prisma.user.count({ where: { subscriptions: { some: activeSubscription } } }),
+    prisma.user.count({ where: { subscriptions: { none: activeSubscription } } }),
   ]);
 
-  return { users, total };
+  return {
+    users,
+    total,
+    counts: { total: totalAll, active: activeCount, paid: paidCount, free: freeCount },
+  };
 }
 
 export async function getUserById(userId: string) {

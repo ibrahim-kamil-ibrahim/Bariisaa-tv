@@ -32,7 +32,8 @@ export function paginatedResponse<T>(
   total: number,
   page: number,
   limit: number,
-  message = 'Success'
+  message = 'Success',
+  extraMeta: Record<string, unknown> = {}
 ) {
   return res.status(200).json({
     success: true,
@@ -43,6 +44,7 @@ export function paginatedResponse<T>(
       limit,
       total,
       totalPages: Math.ceil(total / limit),
+      ...extraMeta,
     },
   });
 }

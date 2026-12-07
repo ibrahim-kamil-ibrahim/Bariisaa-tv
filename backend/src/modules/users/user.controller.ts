@@ -73,8 +73,8 @@ export async function listUsers(req: AuthRequest, res: Response, next: NextFunct
     const status = req.query.status as string | undefined;
     const access = req.query.access as 'paid' | 'free' | undefined;
 
-    const { users, total } = await userService.listUsers(page, limit, search, status, access);
-    paginatedResponse(res, users, total, page, limit, 'Users retrieved');
+    const { users, total, counts } = await userService.listUsers(page, limit, search, status, access);
+    paginatedResponse(res, users, total, page, limit, 'Users retrieved', { counts });
   } catch (error) {
     next(error);
   }
