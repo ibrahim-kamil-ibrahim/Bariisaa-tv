@@ -173,9 +173,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     if (featured.isNotEmpty) {
       sections.add(() => _featuredCarousel(context, ctx, featured));
     }
-    if (state.exploreCategories.isNotEmpty) {
-      sections.add(() => _quickCategoryPills(context, state.exploreCategories));
-    }
     if (ebooks.isNotEmpty) {
       sections.add(() => _booksShelf(context, ctx, ebooks, title: 'Books'));
     }
@@ -189,19 +186,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     }
     if (stories.isNotEmpty) {
       sections.add(() => _storiesShelf(ctx, stories, title: 'Stories'));
-    }
-    if (state.exploreCategories.isNotEmpty) {
-      sections.add(() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const CalmSectionHeader(
-            title: 'Explore',
-            padding: EdgeInsets.symmetric(horizontal: 16),
-          ),
-          const SizedBox(height: 10),
-          _exploreGrid(context, state.exploreCategories),
-        ],
-      ));
     }
 
     if (sections.isEmpty) {
@@ -576,87 +560,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         ),
       ),
     );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  //  QUICK CATEGORY PILLS
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _quickCategoryPills(
-    BuildContext context,
-    List<CategoryModel> categories,
-  ) {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: categories.length,
-        separatorBuilder: (ctx, idx) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final cat = categories[i];
-          return GestureDetector(
-            onTap: () => context.push(_routeForCategory(cat)),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              decoration: BoxDecoration(
-                color: CalmTokens.surfaceCard,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: CalmTokens.line),
-              ),
-              child: Text(
-                cat.name,
-                style: AppStyles.nunito(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: CalmTokens.ink,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  /// Destination for an Explore category.
-  ///
-  /// Known categories are mapped by slug/name to the app's canonical routes so
-  /// a stale or missing `route` value in the database can never leave a tile
-  /// dead. Unknown categories fall back to their own browse screen.
-  String _routeForCategory(CategoryModel cat) {
-    const bySlug = <String, String>{
-      'explore-books': AppRoutes.books,
-      'explore-storytelling': AppRoutes.storytelling,
-      'explore-music': AppRoutes.music,
-      'explore-my-doctor': AppRoutes.myDoctor,
-      'explore-my-captain': AppRoutes.myCaptain,
-      'explore-habits': AppRoutes.habits,
-    };
-    final slug = cat.slug.trim().toLowerCase();
-    final fromSlug = bySlug[slug];
-    if (fromSlug != null) return fromSlug;
-
-    const byName = <String, String>{
-      'books': AppRoutes.books,
-      'audiobooks': AppRoutes.books,
-      'audio books': AppRoutes.books,
-      'music': AppRoutes.music,
-      'anasheed': AppRoutes.music,
-      'storytelling': AppRoutes.storytelling,
-      'stories': AppRoutes.storytelling,
-      'my doctor': AppRoutes.myDoctor,
-      'my captain': AppRoutes.myCaptain,
-      'habits': AppRoutes.habits,
-    };
-    final fromName = byName[cat.name.trim().toLowerCase()];
-    if (fromName != null) return fromName;
-
-    final route = cat.route?.trim();
-    if (route != null && route.isNotEmpty) {
-      return route.startsWith('/') ? route : '/$route';
-    }
-    return AppRoutes.categoryBrowse.replaceFirst(':id', cat.id);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -1387,87 +1290,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  //  EXPLORE GRID — Colorful gradient cards
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _exploreGrid(BuildContext context, List<CategoryModel> categories) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: categories.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 1.35,
-        ),
-        itemBuilder: (context, i) {
-          final cat = categories[i];
-          return GestureDetector(
-            onTap: () => context.push(_routeForCategory(cat)),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: CalmTokens.surfaceCard,
-                borderRadius: BorderRadius.circular(CalmTokens.radiusCard),
-                border: Border.all(color: CalmTokens.line),
-                boxShadow: CalmTokens.cardShadow,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (cat.iconEmoji != null)
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: CalmTokens.surfaceMuted,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        cat.iconEmoji!,
-                        style: const TextStyle(fontSize: 17),
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  Text(
-                    cat.name,
-                    style: AppStyles.baloo2(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: CalmTokens.ink,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (cat.description != null &&
-                      cat.description!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      cat.description!,
-                      style: AppStyles.nunito(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: CalmTokens.inkMuted,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
       ),
     );
   }

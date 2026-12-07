@@ -12,6 +12,10 @@ import 'icon_presets.dart';
 /// The icon is rendered once by [SvgPicture] (cached) and only transforms and
 /// a tiny overlay painter rebuild per frame. Callbacks fire immediately, before
 /// the animation starts, so navigation and playback are never delayed.
+///
+/// When [layers] is supplied the icon is drawn as its real 3D parts (edge,
+/// face and glyph) and a tap pulls those parts apart before snapping them back
+/// together. Icons without layers keep their single-picture preset animation.
 class TapAnimatedIcon extends StatefulWidget {
   final IconData icon;
   final double? size;
@@ -21,6 +25,10 @@ class TapAnimatedIcon extends StatefulWidget {
   final IconData? selectedIcon;
   final IconAsset? asset;
   final IconAsset? selectedAsset;
+
+  /// Decomposed 3D layers for the tap split/rejoin motion.
+  final IconLayers? layers;
+  final IconLayers? selectedLayers;
   final IconAnimationPreset? preset;
   final String? semanticLabel;
   final bool enableHaptics;
@@ -38,6 +46,8 @@ class TapAnimatedIcon extends StatefulWidget {
     this.selectedIcon,
     this.asset,
     this.selectedAsset,
+    this.layers,
+    this.selectedLayers,
     this.preset,
     this.semanticLabel,
     this.enableHaptics = true,
@@ -96,6 +106,13 @@ class _TapAnimatedIconState extends State<TapAnimatedIcon>
     return widget.asset;
   }
 
+  IconLayers? get _effectiveLayers {
+    if (widget.selected && widget.selectedLayers != null) {
+      return widget.selectedLayers;
+    }
+    return widget.layers;
+  }
+
   String? get _iconName => _effectiveAsset?.name;
 
   String? get _asset => _effectiveAsset?.asset;
@@ -129,41 +146,75 @@ class _TapAnimatedIconState extends State<TapAnimatedIcon>
     final size = widget.size ?? theme.size ?? 24;
     final color = widget.color ?? theme.color ?? const Color(0xFF12233F);
     final asset = _asset;
-    final preset = widget.preset ?? presetFor(_iconName ?? '');
+    final layers = _effectiveLayers;
+    final hasLayers = layers != null && layers.supportsSplit;
+    // Layered icons always use the real-parts split; flat icons keep the
+    // per-name preset chosen by the caller.
+    final preset = hasLayers
+        ? IconAnimationPreset.layerSplit
+        : (widget.preset ?? presetFor(_iconName ?? ''));
     final requestedLabel = widget.semanticLabel;
 
-    Widget core;
-    if (asset != null) {
-      core = SvgPicture.asset(
-        asset,
-        width: size,
-        height: size,
-        colorFilter: (widget.tinted && !_isKidIcon)
-            ? ColorFilter.mode(color, BlendMode.srcIn)
-            : null,
-        excludeFromSemantics: true,
-        placeholderBuilder: (_) => SizedBox.square(dimension: size),
-      );
+    final layerWidgets = <Widget>[];
+    Widget? core;
+    if (hasLayers) {
+      for (final part in layers.ordered) {
+        layerWidgets.add(_svgPart(part.asset, size, color));
+      }
+    } else if (asset != null) {
+      core = _svgPart(asset, size, color);
     } else {
       core = Icon(_effectiveIcon, size: size, color: color);
     }
 
-    core = RepaintBoundary(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 160),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
-        child: KeyedSubtree(
-          key: ValueKey(_effectiveIcon),
-          child: core,
+    if (core != null) {
+      core = RepaintBoundary(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 160),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: KeyedSubtree(
+            key: ValueKey(_effectiveIcon),
+            child: core,
+          ),
         ),
-      ),
-    );
+      );
+    }
 
     final animated = AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
         final t = _controller.value;
+        final pressScale = _pressed && !_reducedMotion ? 0.9 : 1.0;
+        if (hasLayers) {
+          final count = layerWidgets.length;
+          final reducedScale =
+              _reducedMotion ? 1 - 0.03 * math.sin(math.pi * t) : 1.0;
+          final parts = <Widget>[];
+          for (var i = 0; i < count; i++) {
+            final motion = _layerMotionFor(i, count, t, size);
+            parts.add(
+              Transform.translate(
+                offset: motion.offset,
+                child: Transform.rotate(
+                  angle: motion.angle,
+                  child: Transform.scale(
+                    scale: motion.scale * pressScale * reducedScale,
+                    child: layerWidgets[i],
+                  ),
+                ),
+              ),
+            );
+          }
+          return SizedBox.square(
+            dimension: size,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: parts,
+            ),
+          );
+        }
         final transform = _transformFor(preset, t, size);
         final painter = _painterFor(preset, t, color);
         return Transform.translate(
@@ -174,10 +225,8 @@ class _TapAnimatedIconState extends State<TapAnimatedIcon>
             child: Transform(
               alignment: Alignment.center,
               transform: Matrix4.diagonal3Values(
-                transform.scale * transform.scaleX *
-                    (_pressed && !_reducedMotion ? 0.9 : 1),
-                transform.scale * transform.scaleY *
-                    (_pressed && !_reducedMotion ? 0.9 : 1),
+                transform.scale * transform.scaleX * pressScale,
+                transform.scale * transform.scaleY * pressScale,
                 1,
               ),
               child: CustomPaint(
@@ -188,7 +237,7 @@ class _TapAnimatedIconState extends State<TapAnimatedIcon>
           ),
         );
       },
-      child: SizedBox.square(dimension: size, child: core),
+      child: hasLayers ? null : SizedBox.square(dimension: size, child: core),
     );
 
     Widget hitArea;
@@ -254,6 +303,35 @@ class _TapAnimatedIconState extends State<TapAnimatedIcon>
     return hitArea;
   }
 
+  Widget _svgPart(String asset, double size, Color color) {
+    return SvgPicture.asset(
+      asset,
+      width: size,
+      height: size,
+      colorFilter: (widget.tinted && !_isKidIcon)
+          ? ColorFilter.mode(color, BlendMode.srcIn)
+          : null,
+      excludeFromSemantics: true,
+      placeholderBuilder: (_) => SizedBox.square(dimension: size),
+    );
+  }
+
+  /// Splits the real 3D parts outward on a 0 -> 1 -> 0 curve, then snaps them
+  /// back together. The base plate sinks, the face lifts, and the badge glyph
+  /// pops furthest toward the viewer.
+  _LayerMotion _layerMotionFor(int index, int count, double t, double size) {
+    if (_reducedMotion) return const _LayerMotion();
+    final split = math.sin(math.pi * t.clamp(0.0, 1.0));
+    final isBase = index == 0;
+    final isGlyph = count > 2 && index == count - 1;
+    final depth = isBase ? 0.10 : (isGlyph ? 0.16 : 0.06);
+    return _LayerMotion(
+      offset: Offset(0, (isBase ? 1.0 : -1.0) * size * depth * split),
+      scale: isGlyph ? 1 + 0.12 * split : 1 + 0.02 * split,
+      angle: isGlyph ? 0.07 * split : 0.0,
+    );
+  }
+
   _IconTransform _transformFor(
     IconAnimationPreset preset,
     double t,
@@ -270,6 +348,9 @@ class _TapAnimatedIconState extends State<TapAnimatedIcon>
     final squish = _squish(p);
 
     switch (preset) {
+      case IconAnimationPreset.layerSplit:
+        // Layer offsets are applied per part in the builder.
+        return const _IconTransform();
       case IconAnimationPreset.squish:
         return _IconTransform(scale: squish);
       case IconAnimationPreset.pop:
@@ -456,6 +537,18 @@ class _IconTransform {
     this.angle = 0,
     this.offset = Offset.zero,
     this.alignment = Alignment.center,
+  });
+}
+
+class _LayerMotion {
+  final Offset offset;
+  final double scale;
+  final double angle;
+
+  const _LayerMotion({
+    this.offset = Offset.zero,
+    this.scale = 1,
+    this.angle = 0,
   });
 }
 

@@ -66,6 +66,10 @@ flutter:
     - assets/videos/intro.mp4
     - assets/icons/bariisaa/
     - assets/icons/kids/
+    - assets/icons/brand3d/badge/
+    - assets/icons/brand3d/glyph/
+    - assets/icons/brand3d/glyph_light/
+    - assets/icons/brand3d/parts/
 
   fonts:
     - family: NotoSansEthiopic

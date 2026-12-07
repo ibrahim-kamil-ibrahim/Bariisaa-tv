@@ -32,36 +32,113 @@ void main() {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final declared = manifest.listAssets().toSet();
 
+    // rootBundle.load resolves synchronously in tests, so awaiting it in a
+    // tight loop can build a huge synchronous continuation chain. Yield every
+    // so often to keep the stack shallow now that parts are checked too.
+    var loads = 0;
+    Future<void> maybeYield() async {
+      if (++loads % 32 == 0) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
     for (final name in AppIcons.byName.keys) {
       final mono = AppIcons.byName[name]!;
       final kid = KidIcons.byName[name]!;
-      final monoAsset = AppIcons.assets[mono.codePoint];
-      final kidAsset = KidIcons.assets[kid.codePoint];
+      final assets = [
+        AppIcons.assets[mono.codePoint],
+        AppIcons.glyphAssets[mono.codePoint],
+        AppIcons.glyphLightAssets[mono.codePoint],
+        KidIcons.assets[kid.codePoint],
+        KidIcons.glyphAssets[kid.codePoint],
+        KidIcons.glyphLightAssets[kid.codePoint],
+      ];
 
-      expect(monoAsset, isNotNull, reason: 'mono asset for $name');
-      expect(kidAsset, isNotNull, reason: 'kids asset for $name');
-      expect(declared, contains(monoAsset!.asset), reason: name);
-      expect(declared, contains(kidAsset!.asset), reason: name);
+      for (final asset in assets) {
+        expect(asset, isNotNull, reason: 'brand3d asset for $name');
+        expect(declared, contains(asset!.asset), reason: name);
+        final data = await rootBundle.load(asset.asset);
+        await maybeYield();
+        expect(data.lengthInBytes, greaterThan(100), reason: name);
+        final svg = String.fromCharCodes(data.buffer.asUint8List());
+        expect(svg, startsWith('<svg'), reason: name);
+        expect(svg, contains('viewBox="0 0 24 24"'), reason: name);
+      }
 
-      final monoData = await rootBundle.load(monoAsset.asset);
-      final kidData = await rootBundle.load(kidAsset.asset);
-      expect(monoData.lengthInBytes, greaterThan(100), reason: name);
-      expect(kidData.lengthInBytes, greaterThan(100), reason: name);
+      final badgeLayers = AppIcons.badgeLayers[mono.codePoint];
+      final glyphLayers = AppIcons.glyphLayers[mono.codePoint];
+      final lightLayers = AppIcons.glyphLightLayers[mono.codePoint];
+      expect(badgeLayers, isNotNull, reason: 'badge layers for $name');
+      expect(glyphLayers, isNotNull, reason: 'glyph layers for $name');
+      expect(lightLayers, isNotNull, reason: 'light layers for $name');
+      expect(badgeLayers!.ordered.length, 3, reason: name);
+      expect(glyphLayers!.ordered.length, 2, reason: name);
+      expect(lightLayers!.ordered.length, 2, reason: name);
 
-      final monoSvg = String.fromCharCodes(
-        monoData.buffer.asUint8List(),
-      );
-      expect(monoSvg, startsWith('<svg'), reason: name);
-      expect(monoSvg, contains('viewBox="0 0 24 24"'), reason: name);
+      for (final layers in [badgeLayers, glyphLayers, lightLayers]) {
+        for (final part in layers.ordered) {
+          expect(declared, contains(part.asset), reason: part.asset);
+          final data = await rootBundle.load(part.asset);
+          await maybeYield();
+          expect(data.lengthInBytes, greaterThan(40), reason: part.asset);
+          final svg = String.fromCharCodes(data.buffer.asUint8List());
+          expect(svg, startsWith('<svg'), reason: part.asset);
+          expect(svg, contains('viewBox="0 0 24 24"'), reason: part.asset);
+        }
+      }
     }
   });
 
-  testWidgets('AppIcon renders the SVG asset', (tester) async {
+  testWidgets('AppIcon renders decomposed 3D parts', (tester) async {
+    // Inline (24 px) = bare glyph edge + face.
     await tester.pumpWidget(
       MaterialApp(home: Scaffold(body: AppIcon(AppIcons.add_rounded))),
     );
     await tester.pump();
-    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.byType(SvgPicture), findsNWidgets(2));
+
+    // Large (48 px) = badge edge + face + glyph.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: AppIcon(AppIcons.add_rounded, size: 48)),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SvgPicture), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tap splits the 3D layers apart then rejoins them',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(child: AppIcon(AppIcons.add_rounded, size: 48)),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Offset topOf(int index) =>
+        tester.getTopLeft(find.byType(SvgPicture).at(index));
+    final restBase = topOf(0);
+    final restGlyph = topOf(2);
+
+    await tester.tap(find.byType(AppIcon));
+    await tester.pump();
+    // Half of the 460 ms animation is the widest split.
+    await tester.pump(const Duration(milliseconds: 230));
+
+    expect(topOf(0).dy, greaterThan(restBase.dy),
+        reason: 'base plate sinks');
+    expect(topOf(2).dy, lessThan(restGlyph.dy),
+        reason: 'badge glyph lifts away');
+
+    await tester.pumpAndSettle();
+    expect(topOf(0).dy, closeTo(restBase.dy, 0.001),
+        reason: 'layers rejoin');
+    expect(topOf(2).dy, closeTo(restGlyph.dy, 0.001),
+        reason: 'layers rejoin');
     expect(tester.takeException(), isNull);
   });
 
@@ -93,7 +170,8 @@ void main() {
     expect(TapAnimatedIcon.debugLiveControllers, baseline);
   });
 
-  testWidgets('dev gallery renders both styles without errors', (tester) async {
+  testWidgets('dev gallery renders every brand style without errors',
+      (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -105,8 +183,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Mono'), findsOneWidget);
-    expect(find.text('Kids'), findsOneWidget);
+    expect(find.text('Badge · large'), findsOneWidget);
+    expect(find.text('Glyph · inline'), findsOneWidget);
     expect(find.byType(TapAnimatedIcon), findsWidgets);
     expect(tester.takeException(), isNull);
   });

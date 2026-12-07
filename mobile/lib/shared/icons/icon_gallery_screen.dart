@@ -4,10 +4,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../../../core/theme/calm_tokens.dart';
 import '../../../shared/styles.dart';
-import 'animated_icon_button.dart';
 import 'app_icons.dart';
-import 'icon_data.dart';
-import 'kid_icons.dart';
 
 /// Hidden dev-only visual regression screen for the SVG icon set.
 ///
@@ -123,7 +120,7 @@ class _IconGalleryScreenState extends State<IconGalleryScreen> {
               child: Row(
                 children: [
                   Text(
-                    'Mono',
+                    'Badge · large',
                     style: AppStyles.nunito(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -132,13 +129,24 @@ class _IconGalleryScreenState extends State<IconGalleryScreen> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Kids',
+                    'Glyph · inline',
                     style: AppStyles.nunito(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: ink.withValues(alpha: 0.75),
                     ),
                   ),
+                  if (dark) ...[
+                    const SizedBox(width: 10),
+                    Text(
+                      'Glyph · dark',
+                      style: AppStyles.nunito(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: ink.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ],
                   const Spacer(),
                   Text(
                     'Tap any icon',
@@ -163,14 +171,10 @@ class _IconGalleryScreenState extends State<IconGalleryScreen> {
                 itemCount: names.length,
                 itemBuilder: (context, index) {
                   final name = names[index];
-                  final mono = AppIcons.byName[name];
-                  final kid = KidIcons.byName[name];
+                  final icon = AppIcons.byName[name];
                   return _GalleryTile(
                     name: name,
-                    mono: mono,
-                    kid: kid,
-                    monoAsset: mono == null ? null : AppIcons.assets[mono.codePoint],
-                    kidAsset: kid == null ? null : KidIcons.assets[kid.codePoint],
+                    icon: icon,
                     dark: dark,
                   );
                 },
@@ -185,18 +189,12 @@ class _IconGalleryScreenState extends State<IconGalleryScreen> {
 
 class _GalleryTile extends StatelessWidget {
   final String name;
-  final IconData? mono;
-  final IconData? kid;
-  final IconAsset? monoAsset;
-  final IconAsset? kidAsset;
+  final IconData? icon;
   final bool dark;
 
   const _GalleryTile({
     required this.name,
-    required this.mono,
-    required this.kid,
-    required this.monoAsset,
-    required this.kidAsset,
+    required this.icon,
     required this.dark,
   });
 
@@ -222,25 +220,16 @@ class _GalleryTile extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                if (mono != null)
-                  TapAnimatedIcon(
-                    icon: mono!,
-                    asset: monoAsset,
-                    size: 30,
-                    color: ink,
-                    onTap: () {},
-                    enableHaptics: false,
-                    semanticLabel: '$name mono',
-                  ),
-                if (kid != null)
-                  TapAnimatedIcon(
-                    icon: kid!,
-                    asset: kidAsset,
-                    size: 32,
-                    tinted: false,
-                    onTap: () {},
-                    enableHaptics: false,
-                    semanticLabel: '$name kids',
+                if (icon != null)
+                  AppIcon(icon!, size: 36, semanticLabel: '$name badge'),
+                if (icon != null)
+                  AppIcon(icon!, size: 24, semanticLabel: '$name glyph'),
+                if (icon != null && dark)
+                  AppIcon(
+                    icon!,
+                    size: 24,
+                    color: Colors.white,
+                    semanticLabel: '$name light glyph',
                   ),
               ],
             ),

@@ -47,6 +47,7 @@ enum IconAnimationPreset {
   infoPulse,
   shareNodes,
   searchWiggle,
+  layerSplit,
 }
 
 IconAnimationPreset presetFor(String name) {
