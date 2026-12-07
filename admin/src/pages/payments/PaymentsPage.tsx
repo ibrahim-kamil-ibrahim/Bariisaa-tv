@@ -18,6 +18,7 @@ import {
   DialogContent,
   DialogActions,
   TextField,
+  Alert,
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -102,14 +103,14 @@ export default function PaymentsPage() {
   const [rejectReason, setRejectReason] = useState('');
   const queryClient = useQueryClient();
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['payments', 'admin', page, limit],
     queryFn: () =>
-      api.get('/payments/admin/all', { params: { page, limit } }).then((r) => r.data.data),
+      api.get('/payments/admin/all', { params: { page, limit } }).then((r) => r.data),
   });
 
-  const payments: PaymentRecord[] = data?.payments || [];
-  const totalPages = data?.totalPages || data?.pagination?.pages || 1;
+  const payments: PaymentRecord[] = data?.data || [];
+  const totalPages = data?.meta?.totalPages || 1;
 
   const approveMutation = useMutation({
     mutationFn: ({ paymentId, note }: { paymentId: string; note?: string }) =>
@@ -162,7 +163,11 @@ export default function PaymentsPage() {
         onAction={() => refetch()}
       />
 
-      {isLoading ? (
+      {isError ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {(error as any)?.response?.data?.message || (error as any)?.message || 'Failed to load payments'}
+        </Alert>
+      ) : isLoading ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {[1, 2, 3, 4, 5].map((i) => (
             <Box

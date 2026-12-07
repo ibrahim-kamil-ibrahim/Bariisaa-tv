@@ -30,6 +30,8 @@ import {
   Checkbox,
   InputAdornment,
   Box as MuiBox,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import {
   Edit as EditIcon,
@@ -57,10 +59,26 @@ interface User {
   avatarUrl?: string | null;
   lastLogin?: string;
   createdAt: string;
+  subscriptions?: {
+    id: string;
+    status: string;
+    startDate: string;
+    endDate: string;
+    plan?: { id: string; name: string };
+  }[];
 }
 
 const STATUS_TABS = ['', 'ACTIVE', 'SUSPENDED', 'BLOCKED'];
 const STATUS_TAB_LABELS = ['All Users', 'Active', 'Suspended', 'Blocked'];
+const ACCESS_TABS: ('' | 'paid' | 'free')[] = ['', 'paid', 'free'];
+const ACCESS_TAB_LABELS = ['All access', 'Paid', 'Free'];
+
+function activeSubscription(user: User) {
+  const now = Date.now();
+  return (user.subscriptions || []).find(
+    (s) => s.status === 'ACTIVE' && new Date(s.endDate).getTime() > now
+  );
+}
 
 function roleNames(user: User): string[] {
   if (user.roles?.length) return user.roles.map((ur) => ur.role.name);
@@ -87,10 +105,11 @@ export default function UsersPage() {
   const [bulkDeleteDialog, setBulkDeleteDialog] = useState(false);
   const [tab, setTab] = useState(0);
   const [statusFilter, setStatusFilter] = useState('');
+  const [accessFilter, setAccessFilter] = useState<'' | 'paid' | 'free'>('');
   const [rolesTarget, setRolesTarget] = useState<AssignRolesTarget | null>(null);
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['users', page, limit, search, statusFilter, sortBy, sortOrder],
+    queryKey: ['users', page, limit, search, statusFilter, accessFilter, sortBy, sortOrder],
     queryFn: () =>
       api
         .get('/users', {
@@ -99,6 +118,7 @@ export default function UsersPage() {
             limit,
             search: search || undefined,
             status: statusFilter || undefined,
+            access: accessFilter || undefined,
             sortBy,
             sortOrder,
           },
@@ -207,11 +227,24 @@ export default function UsersPage() {
         />
 
         {/* Active Tab */}
-        <Tabs value={tab} onChange={(_, v) => { setTab(v); setStatusFilter(STATUS_TABS[v]); setPage(0); }} sx={{ mb: 3 }}>
+        <Tabs value={tab} onChange={(_, v) => { setTab(v); setStatusFilter(STATUS_TABS[v]); setPage(0); }} sx={{ mb: 2 }}>
           {STATUS_TAB_LABELS.map((label) => (
             <Tab key={label} label={label} />
           ))}
         </Tabs>
+
+        {/* Paid / Free access filter */}
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={accessFilter}
+          onChange={(_, v) => { if (v !== null) { setAccessFilter(v); setPage(0); } }}
+          sx={{ mb: 3 }}
+        >
+          {ACCESS_TABS.map((value, i) => (
+            <ToggleButton key={value || 'all'} value={value}>{ACCESS_TAB_LABELS[i]}</ToggleButton>
+          ))}
+        </ToggleButtonGroup>
 
         {/* Selected Actions Bar */}
         {selectedIds.length > 0 && (
@@ -261,6 +294,19 @@ export default function UsersPage() {
                       <Chip key={name} label={name} size="small" variant="outlined" />
                     ))}
                     <Chip label={user.status} size="small" color={statusColor(user.status) as any} variant="outlined" />
+                    {(() => {
+                      const sub = activeSubscription(user);
+                      return sub ? (
+                        <Chip
+                          label={`Paid · ${sub.plan?.name || 'Plan'}`}
+                          size="small"
+                          color="success"
+                          variant="outlined"
+                        />
+                      ) : (
+                        <Chip label="Free" size="small" color="default" variant="outlined" />
+                      );
+                    })()}
                   </Box>
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
                     Joined {new Date(user.createdAt).toLocaleDateString()}

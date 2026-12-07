@@ -22,6 +22,7 @@ export const listUsersQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().max(200).optional(),
   status: userStatusEnum.optional(),
+  access: z.enum(['paid', 'free']).optional(),
 });
 
 export const updateUserStatusSchema = z.object({

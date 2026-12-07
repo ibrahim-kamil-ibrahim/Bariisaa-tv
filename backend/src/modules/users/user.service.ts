@@ -142,7 +142,8 @@ export async function listUsers(
   page: number,
   limit: number,
   search?: string,
-  status?: string
+  status?: string,
+  access?: 'paid' | 'free'
 ) {
   const where: Record<string, unknown> = {};
 
@@ -156,6 +157,14 @@ export async function listUsers(
 
   if (status) {
     where.status = status;
+  }
+
+  // Paid = has a currently active, non-expired subscription.
+  const activeSubscription = { status: 'ACTIVE' as const, endDate: { gt: new Date() } };
+  if (access === 'paid') {
+    where.subscriptions = { some: activeSubscription };
+  } else if (access === 'free') {
+    where.subscriptions = { none: activeSubscription };
   }
 
   const [users, total] = await Promise.all([
@@ -176,6 +185,18 @@ export async function listUsers(
         createdAt: true,
         _count: {
           select: { devices: true, subscriptions: true },
+        },
+        subscriptions: {
+          where: activeSubscription,
+          orderBy: { endDate: 'desc' },
+          take: 1,
+          select: {
+            id: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            plan: { select: { id: true, name: true } },
+          },
         },
         roles: {
           include: { role: { select: { id: true, name: true, description: true } } },
