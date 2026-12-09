@@ -53,6 +53,7 @@ import oauthRoutes from './modules/oauth/oauth.routes';
 import messagingRoutes from './modules/messaging/messaging.routes';
 import contentAccessRoutes from './modules/content-access/content-access.routes';
 import avatarRoutes from './modules/avatars/avatar.routes';
+import smsRoutes from './modules/sms/sms.routes';
 import { swaggerUiServe, swaggerUiSetup, docsPath } from './docs/swagger';
 
 const app = express();
@@ -246,6 +247,9 @@ app.use(`${env.API_PREFIX}/oauth`, oauthRoutes);
 app.use(`${env.API_PREFIX}/messages`, messagingRoutes);
 app.use(`${env.API_PREFIX}/admin/content`, contentAccessRoutes);
 app.use(`${env.API_PREFIX}/avatars`, avatarRoutes);
+app.use(`${env.API_PREFIX}/sms`, smsRoutes);
+// Ops alias: /api/sms/test behaves exactly like /api/v1/sms/test.
+app.use('/api/sms', smsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

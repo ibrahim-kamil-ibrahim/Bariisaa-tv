@@ -2,6 +2,8 @@ import prisma from '../../config/database';
 import { AppError } from '../../middleware/errorHandler';
 import { sendPushToDevices } from '../../utils/push';
 import { sendSubscriptionReminder } from '../../utils/email';
+import { sendSubscriptionReminderSms } from '../../utils/sms';
+import logger from '../../utils/logger';
 import { stripeConfig, chechepayConfig } from '../../config/payment';
 import { env } from '../../config/environment';
 import {
@@ -482,6 +484,8 @@ export async function renewSubscriptionReminder() {
             id: true,
             email: true,
             name: true,
+            phone: true,
+            phoneVerified: true,
             fcmToken: true,
           },
         },
@@ -510,6 +514,18 @@ export async function renewSubscriptionReminder() {
 
       if (user.email) {
         await sendSubscriptionReminder(user.email, plan.name, days);
+      }
+
+      if (user.phone && user.phoneVerified) {
+        try {
+          await sendSubscriptionReminderSms(user.phone, plan.name, days);
+        } catch (error) {
+          // A failed reminder SMS must never abort the reminder run.
+          const detail = error instanceof Error ? error.message : String(error);
+          logger.warn(
+            `[SMS] Subscription reminder failed for user ${user.id}: ${detail}`
+          );
+        }
       }
     }
   }

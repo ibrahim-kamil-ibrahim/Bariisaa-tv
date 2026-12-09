@@ -9,6 +9,7 @@ import { AppError } from '../../middleware/errorHandler';
 import { createOtp, verifyOtp } from '../../utils/otp';
 import { sendVerificationEmail, sendPasswordResetEmail, sendOtpEmail } from '../../utils/email';
 import { sendOtpSms, sendPasswordResetSms } from '../../utils/sms';
+import { normalizePhone, phoneLookupVariants } from '../../utils/phone';
 import { getLockoutKey, isLockedOut, recordFailedAttempt, resetAttempts } from '../../utils/loginAttempts';
 import logger from '../../utils/logger';
 
@@ -38,11 +39,40 @@ function normalizeSignupProfile(profileData?: Record<string, any> | null) {
 // before persisting the new token, hot restart, double-submit.
 const REFRESH_REUSE_GRACE_MS = 60_000;
 
-function normalizePhone(val: string): string {
-  let digits = val.replace(/[\s\-()]/g, '');
-  if (digits.startsWith('+251')) digits = digits.slice(4);
-  else if (digits.startsWith('0')) digits = digits.slice(1);
-  return digits;
+/**
+ * Look up a user by phone, tolerating older rows that stored the `251`
+ * country-code prefix. New writes always use the 9-digit national number.
+ */
+function findUserByPhone(phone: string) {
+  return prisma.user.findFirst({
+    where: { phone: { in: phoneLookupVariants(phone) } },
+  });
+}
+
+/**
+ * Send a verification OTP and turn provider failures into a clear 503 so the
+ * app stops claiming "code sent" when no SMS left the server.
+ */
+async function deliverOtpSms(phone: string, otp: string): Promise<void> {
+  try {
+    await sendOtpSms(phone, otp);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    logger.error(`[Auth] Failed to deliver OTP SMS: ${detail}`);
+    // Duck-typed on purpose: never import the SmsError class here, because
+    // tests (and alternate transports) may mock ../../utils/sms entirely.
+    const userMessage =
+      error &&
+      typeof error === 'object' &&
+      typeof (error as { userMessage?: unknown }).userMessage === 'string'
+        ? (error as { userMessage: string }).userMessage
+        : 'Please try again in a moment.';
+    throw new AppError(
+      `We could not send the verification code. ${userMessage}`,
+      503,
+      false
+    );
+  }
 }
 
 function generateAccessToken(userId: string): string {
@@ -197,7 +227,7 @@ export async function signupWithPhone(
 ) {
   phone = normalizePhone(phone);
   const profile = normalizeSignupProfile(profileData);
-  let user = await prisma.user.findUnique({ where: { phone } });
+  let user = await findUserByPhone(phone);
 
   if (user) {
     if (user.phoneVerified) throw new AppError('Phone already registered', 409);
@@ -226,7 +256,7 @@ export async function signupWithPhone(
   }
 
   const otpCode = await createOtp(user.id, 'phone_verification');
-  await sendOtpSms(phone, otpCode);
+  await deliverOtpSms(phone, otpCode);
 
   const tokens = await createTokenPair(user.id);
 
@@ -349,12 +379,14 @@ export async function login(identifier: string, password: string, isEmail: boole
   }
 
   if (!isEmail) identifier = normalizePhone(identifier);
-  const where = isEmail ? { email: identifier } : { phone: identifier };
   // Explicit select: the login response never needs User.username, so a
   // database that predates that column can still authenticate (and unrelated
-  // future columns cannot break login).
+  // future columns cannot break login). Phone lookup tolerates legacy rows
+  // saved with the 251 prefix.
   const user = await prisma.user.findFirst({
-    where,
+    where: isEmail
+      ? { email: identifier }
+      : { phone: { in: phoneLookupVariants(identifier) } },
     select: {
       id: true,
       email: true,
@@ -414,12 +446,12 @@ export async function login(identifier: string, password: string, isEmail: boole
 
 export async function sendLoginOtp(phone: string) {
   phone = normalizePhone(phone);
-  const user = await prisma.user.findUnique({ where: { phone } });
+  const user = await findUserByPhone(phone);
   if (!user) throw new AppError('Phone not registered', 404);
   if (user.status !== 'ACTIVE') throw new AppError('Account is not active', 403);
 
   const otp = await createOtp(user.id, 'login');
-  await sendOtpSms(phone, otp);
+  await deliverOtpSms(phone, otp);
 
   return {
     message: 'OTP sent to your phone',
@@ -428,7 +460,7 @@ export async function sendLoginOtp(phone: string) {
 
 export async function loginWithOtp(phone: string, otp: string) {
   phone = normalizePhone(phone);
-  const user = await prisma.user.findUnique({ where: { phone } });
+  const user = await findUserByPhone(phone);
   if (!user) throw new AppError('Phone not registered', 404);
   if (user.status !== 'ACTIVE') throw new AppError('Account is not active', 403);
 
@@ -500,7 +532,7 @@ export async function requestPasswordReset(email?: string, phone?: string) {
     user = await prisma.user.findUnique({ where: { email } });
   } else if (phone) {
     phone = normalizePhone(phone);
-    user = await prisma.user.findUnique({ where: { phone } });
+    user = await findUserByPhone(phone);
   }
 
   if (!user) return { message: 'If the account exists, a reset link has been sent' };
@@ -518,7 +550,14 @@ export async function requestPasswordReset(email?: string, phone?: string) {
 
   if (phone && user.phone) {
     const otp = await createOtp(user.id, 'password_reset', 15);
-    await sendPasswordResetSms(user.phone, otp);
+    try {
+      await sendPasswordResetSms(user.phone, otp);
+    } catch (error) {
+      // Keep the generic response: surfacing SMS failures here would let an
+      // attacker confirm whether a phone number belongs to an account.
+      const detail = error instanceof Error ? error.message : String(error);
+      logger.warn(`[Auth] Password reset SMS not delivered: ${detail}`);
+    }
   }
 
   return { message: 'If the account exists, a reset link has been sent' };
@@ -647,7 +686,7 @@ export async function resendPhoneOtp(userId: string) {
   if (user.phoneVerified) throw new AppError('Phone already verified', 400);
 
   const otp = await createOtp(userId, 'phone_verification');
-  await sendOtpSms(user.phone, otp);
+  await deliverOtpSms(user.phone, otp);
 
   return { message: 'OTP sent' };
 }
@@ -705,17 +744,17 @@ export async function sendProfilePhoneOtp(userId: string, phone: string) {
   if (!user) throw new AppError('User not found', 404);
 
   const normalized = normalizePhone(phone);
-  if (user.phoneVerified && user.phone === normalized) {
+  if (user.phoneVerified && normalizePhone(user.phone ?? '') === normalized) {
     throw new AppError('This phone number is already verified', 400);
   }
 
-  const phoneTaken = await prisma.user.findUnique({ where: { phone: normalized } });
+  const phoneTaken = await findUserByPhone(normalized);
   if (phoneTaken && phoneTaken.id !== userId) {
     throw new AppError('This phone number is already in use by another account', 409);
   }
 
   const otpCode = await createOtp(userId, 'phone_verification');
-  await sendOtpSms(normalized, otpCode);
+  await deliverOtpSms(normalized, otpCode);
 
   await prisma.user.update({
     where: { id: userId },
@@ -731,7 +770,7 @@ export async function verifyProfilePhone(userId: string, phone: string, code: st
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('User not found', 404);
 
-  const expected = user.pendingPhone ?? user.phone;
+  const expected = normalizePhone(user.pendingPhone ?? user.phone ?? '');
   const normalized = normalizePhone(phone);
   if (expected !== normalized) {
     throw new AppError('This phone number does not match the code we sent', 400);

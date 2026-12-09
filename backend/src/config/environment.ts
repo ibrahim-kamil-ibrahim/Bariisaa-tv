@@ -54,6 +54,14 @@ const envSchema = z.object({
   AT_API_KEY: z.string().optional(),
   AT_USERNAME: z.string().default('sandbox'),
   AT_FROM: z.string().optional(),
+  // ── GeezSMS (Ethiopian SMS gateway) ──────────────────────────────────
+  // SMS_ENABLED must be exactly "true" before any message is sent.
+  SMS_ENABLED: z.string().default('false'),
+  SMS_PROVIDER: z.string().default('geezsms'),
+  GEEZSMS_TOKEN: z.string().optional(),
+  GEEZSMS_SENDER: z.string().optional(),
+  GEEZSMS_SHORTCODE_ID: z.string().optional(),
+  GEEZSMS_TIMEOUT_MS: z.coerce.number().default(20000),
   ENCRYPTION_KEY: z.string().min(32),
   ENCRYPTION_IV_LENGTH: z.coerce.number().default(16),
   GOOGLE_CLIENT_IDS: z.string().optional(),

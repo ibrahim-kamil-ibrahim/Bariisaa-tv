@@ -32,6 +32,7 @@ jest.mock('../../utils/email', () => ({
 }));
 
 jest.mock('../../utils/sms', () => ({
+  isSmsConfigured: jest.fn().mockReturnValue(true),
   sendOtpSms: jest.fn().mockResolvedValue(undefined),
 }));
 

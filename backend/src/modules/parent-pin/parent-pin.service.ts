@@ -6,7 +6,7 @@ import { env } from '../../config/environment';
 import { AppError } from '../../middleware/errorHandler';
 import { createOtp, verifyOtp } from '../../utils/otp';
 import { sendOtpEmail } from '../../utils/email';
-import { sendOtpSms } from '../../utils/sms';
+import { isSmsConfigured, sendOtpSms } from '../../utils/sms';
 
 export type ParentVerificationMethod = 'email' | 'sms' | 'national_id';
 export type CodeChannel = 'email' | 'sms';
@@ -171,7 +171,7 @@ export async function getStatus(userId: string): Promise<ParentPinStatus> {
   ]);
 
   const emailConfigured = Boolean(env.SMTP_PASS);
-  const smsConfigured = Boolean(env.AT_API_KEY);
+  const smsConfigured = isSmsConfigured();
   const nationalIdConfigured = Boolean(
     env.FAYDA_ISSUER &&
       env.FAYDA_AUTHORIZATION_ENDPOINT &&
@@ -283,7 +283,7 @@ export async function startCodeVerification(
     return { channel, sentTo: maskEmail(user.email), expiresAt };
   }
 
-  if (!env.AT_API_KEY) {
+  if (!isSmsConfigured()) {
     throw new AppError(
       'SMS codes are not configured yet. Use another verification method.',
       503

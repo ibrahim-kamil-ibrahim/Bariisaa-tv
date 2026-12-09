@@ -76,7 +76,7 @@ See `.env.example`. Key groups:
 | Storage | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_SIGNED_URL_EXPIRY` |
 | Push | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` |
 | Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` |
-| SMS | `AT_API_KEY`, `AT_USERNAME`, `AT_FROM` |
+| SMS | `SMS_ENABLED`, `SMS_PROVIDER`, `GEEZSMS_TOKEN`, `GEEZSMS_SENDER`, `GEEZSMS_SHORTCODE_ID` — verify with `npm run sms:test -- 0980030903` |
 | Payments | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TELEBIRR_*`, `CHAPA_*` |
 | Rate limit | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`, `AUTH_RATE_LIMIT_MAX`, `MAX_LOGIN_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES` |
 | Encryption | `ENCRYPTION_KEY`, `ENCRYPTION_IV_LENGTH` |
@@ -84,6 +84,43 @@ See `.env.example`. Key groups:
 
 > `GOOGLE_CLIENT_IDS` must contain the **same client IDs** the mobile/admin apps
 > request tokens with. A mismatch returns `Invalid Google ID token`.
+
+## SMS (GeezSMS)
+
+Transactional SMS (OTP, password reset, parent PIN, subscription reminders)
+uses the GeezSMS gateway. Sending is skipped — without crashing callers — unless
+`SMS_ENABLED=true` and both `GEEZSMS_TOKEN` and `GEEZSMS_SENDER` are set.
+
+```text
+GET https://api.geezsms.com/api/v1/sms/send
+  token=<GEEZSMS_TOKEN>
+  phone=251980030903
+  msg=<message>
+  sender=<GEEZSMS_SENDER>
+  shortcode_id=<GEEZSMS_SHORTCODE_ID>   # optional
+```
+
+- Recipients are normalized to `2519XXXXXXXX`; malformed and dummy numbers
+  (`0900000000`, `251700000000`, all-zero numbers) are rejected.
+- Messages over 160 characters are split into 153-character parts and sent in
+  order.
+- Success is `HTTP 2xx` **and** `error: false`; otherwise the provider's
+  `msg`/`message` is logged and returned to the caller.
+- The token is never logged, returned, or committed.
+
+Admin-only test endpoints (same handler):
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `POST` | `/api/v1/sms/test` (alias `/api/sms/test`) | Send one test SMS `{ "phone": "0980030903", "message": "optional" }` |
+| `GET` | `/api/v1/sms/status` | Provider readiness without secrets |
+
+The test endpoint requires `settings:update` or `notifications:create`, is
+rate-limited to 2 calls / 5 minutes per user, and every call is billable.
+
+> GeezSMS authorizes by server IP. Requests from a non-whitelisted machine fail
+> with `HTTP 403 Unauthorized IP address` even when the token and sender are
+> correct — run `npm run sms:test` from the deployed server.
 
 ## Authentication
 

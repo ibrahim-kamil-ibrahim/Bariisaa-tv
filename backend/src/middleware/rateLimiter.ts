@@ -89,3 +89,18 @@ export const otpPerUserLimiter = rateLimit({
   },
 });
 
+// Admin SMS test endpoint — each call sends a real, billable SMS.
+export const smsTestLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 2,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req: Request) => {
+    return (req as any).userId || req.ip || 'unknown';
+  },
+  message: {
+    success: false,
+    message: 'Too many SMS tests. Please wait 5 minutes before trying again.',
+  },
+});
+

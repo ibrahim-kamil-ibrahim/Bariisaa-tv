@@ -17,6 +17,7 @@
     "test": "jest --coverage",
     "test:ci": "jest --runInBand --coverage",
     "test:watch": "jest --watch",
+    "sms:test": "ts-node --transpile-only scripts/sms-test.ts",
     "swagger": "ts-node src/docs/swagger.ts"
   },
   "prisma": {
